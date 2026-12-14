@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Play } from 'lucide-react';
+import { Download, Eye } from 'lucide-react';
 import {
   BAKERY_SUGGESTIONS,
   CATEGORY_PRESETS,
@@ -25,7 +25,8 @@ import {
 import { downloadAllSlidesPng, downloadSlidePng } from './utils/canvasExporter';
 import { EditorPanel, EditorTab } from './components/EditorPanel';
 import { ImageSettingsView } from './components/ImageSettingsView';
-import { StorySlideCard } from './components/StorySlideCard';
+import { ResponsiveSlideFrame } from './components/ResponsiveSlideFrame';
+import { SingleSlidePreviewModal } from './components/SingleSlidePreviewModal';
 import { StoryPlayerModal } from './components/StoryPlayerModal';
 import { SuggestionsDrawer } from './components/SuggestionsDrawer';
 import { EditableLayersDrawer } from './components/EditableLayersDrawer';
@@ -165,6 +166,9 @@ export default function App() {
     open: boolean;
     initialSlide: 1 | 2 | 3;
   }>({ open: false, initialSlide: 1 });
+  const [singlePreviewSlide, setSinglePreviewSlide] = useState<1 | 2 | 3 | null>(
+    null
+  );
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
@@ -522,6 +526,13 @@ export default function App() {
         >
           پیشنهاد محتوا
         </button>
+        <button
+          type="button"
+          onClick={handleReset}
+          className="h-8 rounded-md bg-stone-100 px-3 text-xs font-semibold text-stone-700 whitespace-nowrap shrink-0"
+        >
+          بازنشانی
+        </button>
       </div>
 
       {/* MAIN STUDIO WORKSPACE */}
@@ -541,9 +552,9 @@ export default function App() {
       ) : (
         <main
           id="studio"
-          className="flex flex-1 flex-col lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden"
+          className="flex flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:flex-row lg:overflow-hidden"
         >
-          <section className="w-full shrink-0 lg:h-full lg:w-[390px] xl:w-[410px]">
+          <section className="w-full shrink-0 lg:h-full lg:w-[375px] xl:w-[395px]">
             <EditorPanel
               activeTab={activeTab}
               onTabChange={setActiveTab}
@@ -557,17 +568,17 @@ export default function App() {
             />
           </section>
 
-          <section className="flex flex-1 flex-col overflow-y-auto px-5 py-6 lg:px-8 xl:px-10">
+          <section className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 py-4 lg:overflow-hidden lg:px-7 xl:px-9">
             <div
               id="presets"
-              className="mb-6 flex flex-col gap-4 border-b border-stone-200/90 pb-5 sm:flex-row sm:items-center sm:justify-between"
+              className="mb-3 flex shrink-0 flex-col gap-3 border-b border-stone-200/90 pb-3.5 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div>
-                <h1 className="text-lg font-extrabold tracking-tight text-stone-900 text-balance sm:text-xl">
+              <div className="min-w-0">
+                <h1 className="text-base font-extrabold tracking-tight text-stone-900 text-balance sm:text-lg">
                   استوری سه‌اسلایده محصول
                 </h1>
-                <p className="mt-1 text-xs text-stone-500">
-                  پیش‌نمایش نهایی اسلایدها · برای ویرایش عکس، برند و استیکرها به تب «تنظیمات تصویر» بروید
+                <p className="mt-0.5 text-[11px] text-stone-500">
+                  پیش‌نمایش فول‌فریم اسلایدها · برای ویرایش عکس، برند و استیکرها به تب «تنظیمات تصویر» بروید
                 </p>
               </div>
 
@@ -579,7 +590,7 @@ export default function App() {
                       key={preset.id}
                       type="button"
                       onClick={() => handleApplyPreset(preset.id)}
-                      className={`h-9 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         isActive
                           ? 'bg-stone-900 text-white'
                           : 'border border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50'
@@ -592,66 +603,68 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {slideMeta.map((slide) => (
-                <div key={slide.num} className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between px-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab(slide.tab)}
-                      className="text-right transition-colors hover:text-stone-900"
-                    >
-                      <span className="block text-xs font-bold text-stone-900">
-                        {slide.title}
-                      </span>
-                      <span className="text-[11px] text-stone-500">{slide.role}</span>
-                    </button>
+            <div className="flex min-h-0 flex-1 items-center justify-center py-1">
+              <div className="grid w-full max-w-[1040px] grid-cols-1 gap-5 sm:grid-cols-3 lg:gap-6">
+                {slideMeta.map((slide) => (
+                  <div key={slide.num} className="flex flex-col items-center gap-2.5">
+                    <div className="w-full max-w-[min(290px,calc((100dvh-18rem)*9/16))] min-w-[145px] space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 px-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab(slide.tab)}
+                          className="min-w-0 text-right transition-colors hover:text-stone-900"
+                        >
+                          <span className="block truncate text-xs font-bold text-stone-900">
+                            {slide.title}
+                          </span>
+                          <span className="block truncate text-[10.5px] text-stone-500">
+                            {slide.role}
+                          </span>
+                        </button>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPlayerState({ open: true, initialSlide: slide.num })
-                      }
-                      className="flex h-8 items-center gap-1 rounded-md px-2 text-[11px] font-semibold text-stone-600 transition-colors hover:bg-stone-200/70 hover:text-stone-900 whitespace-nowrap shrink-0"
-                    >
-                      <Play className="h-3 w-3" />
-                      پیش‌نمایش
-                    </button>
-                  </div>
+                        <button
+                          type="button"
+                          onClick={() => setSinglePreviewSlide(slide.num)}
+                          className="flex h-8 items-center gap-1 rounded-md border border-stone-200/80 bg-white px-2 text-[11px] font-semibold text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-900 whitespace-nowrap shrink-0"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          پیش‌نمایش
+                        </button>
+                      </div>
 
-                  <div
-                    onClick={() => setActiveTab(slide.tab)}
-                    className={`group cursor-pointer overflow-hidden rounded-[20px] shadow-sm ring-1 transition-all duration-150 ${
-                      activeTab === slide.tab
-                        ? 'ring-2 ring-stone-900 ring-offset-2 ring-offset-[#F6F6F3]'
-                        : 'ring-black/10 hover:ring-stone-400'
-                    }`}
-                  >
-                    <StorySlideCard
-                      slideNumber={slide.num}
-                      product={product}
-                      theme={getSlideTheme(storyPalette, slide.num)}
-                    />
-                  </div>
+                      <div
+                        onClick={() => setActiveTab(slide.tab)}
+                        className={`group w-full cursor-pointer overflow-hidden rounded-[20px] shadow-sm ring-1 transition-all duration-150 ${
+                          activeTab === slide.tab
+                            ? 'ring-2 ring-stone-900 ring-offset-2 ring-offset-[#F6F6F3]'
+                            : 'ring-black/10 hover:ring-stone-400'
+                        }`}
+                      >
+                        <ResponsiveSlideFrame
+                          slideNumber={slide.num}
+                          product={product}
+                          theme={getSlideTheme(storyPalette, slide.num)}
+                        />
+                      </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadSingle(slide.num)}
-                      disabled={downloadingTarget !== null}
-                      className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-300 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {downloadingTarget === slide.num
-                        ? 'در حال ذخیره...'
-                        : `دانلود اسلاید ${toPersianDigits(slide.num)} (PNG)`}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadSingle(slide.num)}
+                        disabled={downloadingTarget !== null}
+                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-300 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {downloadingTarget === slide.num
+                          ? 'در حال ذخیره...'
+                          : `دانلود اسلاید ${toPersianDigits(slide.num)} (PNG)`}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
-            <div className="mt-8 flex items-center gap-2 border-t border-stone-200/90 pt-5 text-xs text-stone-500">
+            <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-stone-200/90 pt-3 text-xs text-stone-500">
               <span
                 className="inline-block h-3.5 w-3.5 rounded-sm border border-black/15"
                 style={{ backgroundColor: storyPalette.slide1.bgStart }}
@@ -684,6 +697,15 @@ export default function App() {
           {feedbackMessage}
         </div>
       )}
+
+      <SingleSlidePreviewModal
+        slideNumber={singlePreviewSlide}
+        product={product}
+        palette={storyPalette}
+        onClose={() => setSinglePreviewSlide(null)}
+        onDownloadSlide={handleDownloadSingle}
+        isDownloading={downloadingTarget !== null}
+      />
 
       <StoryPlayerModal
         open={playerState.open}

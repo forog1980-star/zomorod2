@@ -39,7 +39,7 @@ import {
 } from '../utils/stickerVectors';
 import { EmeraldGem } from './EmeraldGem';
 import { StickerGraphic } from './DecorativeStickers';
-import { StorySlideCard } from './StorySlideCard';
+import { ResponsiveSlideFrame } from './ResponsiveSlideFrame';
 
 interface GradientPresetRecipe {
   id: string;
@@ -388,9 +388,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   };
 
   return (
-    <div className="flex flex-1 flex-col lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden">
-      {/* Right Column (RTL): Scrollable Image, Brand, Stickers & Color Controls */}
-      <section className="w-full shrink-0 overflow-y-auto border-l border-stone-200/90 bg-white px-5 py-5 lg:h-full lg:w-[450px] xl:w-[490px]">
+    <div className="flex flex-1 flex-col-reverse md:flex-row md:items-start">
+      {/* Right Column (RTL): Naturally Scrollable Image, Brand, Stickers & Color Controls */}
+      <section className="w-full shrink-0 border-t border-stone-200/90 bg-white px-5 py-5 md:w-[390px] md:border-t-0 md:border-l lg:w-[440px] xl:w-[480px]">
         <div className="mb-5 flex items-center justify-between gap-3 border-b border-stone-200 pb-4">
           <div>
             <h1 className="text-sm font-extrabold text-stone-900">
@@ -1500,19 +1500,19 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
         </div>
       </section>
 
-      {/* Left Column (RTL): Live Preview Stage */}
-      <section className="flex flex-1 flex-col overflow-y-auto bg-[#F6F6F3] px-5 py-6 lg:px-8">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/90 pb-4">
-          <div>
-            <h2 className="text-base font-extrabold text-stone-900">
+      {/* Left Column (RTL): Sticky Full-Frame Live Preview Stage */}
+      <section className="flex w-full flex-1 flex-col bg-[#F6F6F3] px-5 py-4 md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:overflow-hidden lg:px-8">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-stone-200/90 pb-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-extrabold text-stone-900 sm:text-base">
               پیش‌نمایش زنده تغییرات
             </h2>
-            <p className="mt-0.5 text-xs text-stone-500">
-              هر تغییر در عکس، امضای برند، استیکر یا رنگ‌بندی بلافاصله اینجا دیده می‌شود
+            <p className="mt-0.5 text-[11px] text-stone-500">
+              این پیش‌نمایش هنگام اسکرول تنظیمات ثابت می‌ماند تا همه تغییرات را لحظه‌ای ببینید
             </p>
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg bg-stone-200/75 p-1">
+          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-stone-200/75 p-1">
             {(
               [
                 { id: 1, label: 'اسلاید ۱' },
@@ -1531,7 +1531,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                     setGradientSlide(opt.id);
                   }
                 }}
-                className={`h-8 rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`h-8 rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   previewMode === opt.id
                     ? 'bg-white text-stone-900 shadow-xs'
                     : 'text-stone-600 hover:text-stone-900'
@@ -1543,47 +1543,57 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
           </div>
         </div>
 
-        {previewMode === 'all' ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-            {([1, 2, 3] as const).map((num) => (
-              <div key={num} className="flex flex-col gap-2.5">
-                <span className="text-center text-xs font-bold text-stone-700">
-                  اسلاید {toPersianDigits(num)}
-                </span>
-                <div className="overflow-hidden rounded-[20px] shadow-sm ring-1 ring-black/10">
-                  <StorySlideCard
-                    slideNumber={num}
-                    product={product}
-                    theme={getSlideTheme(palette, num)}
-                    compact
-                  />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+          {previewMode === 'all' ? (
+            <div className="grid w-full max-w-[960px] grid-cols-1 gap-4 sm:grid-cols-3">
+              {([1, 2, 3] as const).map((num) => (
+                <div key={num} className="flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewMode(num);
+                      setFramingSlide(num);
+                      setGradientSlide(num);
+                    }}
+                    className="text-xs font-bold text-stone-700 transition-colors hover:text-stone-900 whitespace-nowrap"
+                  >
+                    اسلاید {toPersianDigits(num)}
+                  </button>
+                  <div className="w-full max-w-[min(260px,calc((100dvh-14.5rem)*9/16))] min-w-[130px] overflow-hidden rounded-[20px] shadow-sm ring-1 ring-black/10">
+                    <ResponsiveSlideFrame
+                      slideNumber={num}
+                      product={product}
+                      theme={getSlideTheme(palette, num)}
+                      compact
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 py-2">
-            <div className="w-full max-w-[330px] overflow-hidden rounded-[24px] shadow-md ring-1 ring-black/10">
-              <StorySlideCard
-                slideNumber={previewMode}
-                product={product}
-                theme={getSlideTheme(palette, previewMode)}
-              />
+              ))}
             </div>
+          ) : (
+            <div className="flex w-full flex-col items-center justify-center gap-3">
+              <div className="w-full max-w-[min(330px,calc((100dvh-15rem)*9/16))] min-w-[170px] overflow-hidden rounded-[22px] shadow-md ring-1 ring-black/10">
+                <ResponsiveSlideFrame
+                  slideNumber={previewMode}
+                  product={product}
+                  theme={getSlideTheme(palette, previewMode)}
+                />
+              </div>
 
-            <button
-              type="button"
-              onClick={() => onDownloadSlide(previewMode)}
-              disabled={downloadingTarget !== null}
-              className="flex h-10 items-center gap-2 rounded-lg border border-stone-200 bg-white px-5 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {downloadingTarget === previewMode
-                ? 'در حال ذخیره...'
-                : `دانلود اسلاید ${toPersianDigits(previewMode)} (PNG)`}
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={() => onDownloadSlide(previewMode)}
+                disabled={downloadingTarget !== null}
+                className="flex h-9 items-center gap-2 rounded-lg border border-stone-200 bg-white px-4 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {downloadingTarget === previewMode
+                  ? 'در حال ذخیره...'
+                  : `دانلود اسلاید ${toPersianDigits(previewMode)} (PNG)`}
+              </button>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );

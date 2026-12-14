@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Pause, Play, X } from 'lucide-react';
 import { ComputedStoryPalette, StoryProduct } from '../types/story';
 import { getSlideTheme } from '../utils/colorExtractor';
-import { StorySlideCard } from './StorySlideCard';
+import { ResponsiveSlideFrame } from './ResponsiveSlideFrame';
 import { toPersianDigits } from '../utils/persian';
 
 interface StoryPlayerModalProps {
@@ -102,7 +102,7 @@ export const StoryPlayerModal: React.FC<StoryPlayerModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative flex w-full max-w-[380px] flex-col items-center gap-3"
+        className="relative flex w-full max-w-[min(365px,calc((100dvh-11rem)*9/16))] min-w-[230px] flex-col items-center gap-3"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar above phone preview */}
@@ -161,7 +161,7 @@ export const StoryPlayerModal: React.FC<StoryPlayerModalProps> = ({
             })}
           </div>
 
-          <StorySlideCard
+          <ResponsiveSlideFrame
             slideNumber={activeSlide}
             product={product}
             theme={getSlideTheme(palette, activeSlide)}

@@ -224,10 +224,10 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
           {/* SLIDE 1 */}
           {slideNumber === 1 && (
-            <div className="flex flex-1 flex-col items-center justify-between gap-[4.5%]">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[4%]">
               {visibility.photo && (
                 <div
-                  className="relative w-full flex-1 overflow-hidden"
+                  className="relative min-h-0 w-full flex-1 overflow-hidden"
                   style={{
                     borderRadius: `${photoRadiusPx}px`,
                     border: `1px solid ${theme.border}`,
@@ -266,11 +266,11 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
           {/* SLIDE 2 */}
           {slideNumber === 2 && (
-            <div className="flex flex-1 flex-col items-center justify-between gap-[3.5%]">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[3%]">
               {visibility.photo && (
                 <div
-                  className={`relative w-full overflow-hidden ${
-                    validSpecs.length > 0 ? 'aspect-[16/10]' : 'aspect-[4/3.35]'
+                  className={`relative w-full min-h-0 flex-1 overflow-hidden ${
+                    validSpecs.length > 0 ? 'max-h-[38%]' : 'max-h-[48%]'
                   }`}
                   style={{
                     borderRadius: `${photoRadiusPx}px`,
@@ -388,11 +388,11 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
           {/* SLIDE 3 */}
           {slideNumber === 3 && (
-            <div className="flex flex-1 flex-col items-center justify-between gap-[4%]">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[3.5%]">
               {visibility.photo && (
                 <div
-                  className={`relative w-full overflow-hidden ${
-                    product.showQrCode ? 'aspect-[16/10.5]' : 'aspect-[4/3.55]'
+                  className={`relative w-full min-h-0 flex-1 overflow-hidden ${
+                    product.showQrCode ? 'max-h-[41%]' : 'max-h-[50%]'
                   }`}
                   style={{
                     borderRadius: `${photoRadiusPx}px`,

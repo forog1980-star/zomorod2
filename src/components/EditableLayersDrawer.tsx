@@ -29,7 +29,7 @@ import {
 import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
 import { getSlideTheme, mixHexColors } from '../utils/colorExtractor';
 import { downloadSlidePng, imageUrlToDataUrl } from '../utils/canvasExporter';
-import { StorySlideCard } from './StorySlideCard';
+import { ResponsiveSlideFrame } from './ResponsiveSlideFrame';
 import { StickerGraphic } from './DecorativeStickers';
 import {
   calculateDiscountPercent,
@@ -674,8 +674,8 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
         {activeMode === 'studio' && (
           <div className="grid flex-1 grid-cols-1 overflow-y-auto md:grid-cols-12">
             {/* Live Preview Column with Real Product Photo */}
-            <div className="flex flex-col items-center justify-between gap-4 border-b border-stone-200 bg-[#F6F6F3] p-6 md:col-span-5 md:border-b-0 md:border-l">
-              <div className="w-full space-y-4">
+            <div className="flex flex-col items-center justify-between gap-4 border-b border-stone-200 bg-[#F6F6F3] p-5 md:sticky md:top-0 md:col-span-5 md:self-start md:border-b-0 md:border-l">
+              <div className="w-full space-y-3.5">
                 <div className="grid w-full grid-cols-3 gap-1 rounded-lg bg-stone-200/75 p-1">
                   {([1, 2, 3] as const).map((num) => (
                     <button
@@ -693,8 +693,8 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
                   ))}
                 </div>
 
-                <div className="mx-auto w-full max-w-[270px] overflow-hidden rounded-[20px] shadow-md ring-1 ring-black/10">
-                  <StorySlideCard
+                <div className="mx-auto w-full max-w-[min(265px,calc((100dvh-18.5rem)*9/16))] min-w-[160px] overflow-hidden rounded-[20px] shadow-md ring-1 ring-black/10">
+                  <ResponsiveSlideFrame
                     slideNumber={activeSlide}
                     product={product}
                     theme={getSlideTheme(palette, activeSlide)}

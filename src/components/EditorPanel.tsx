@@ -296,10 +296,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <button
                     type="button"
                     onClick={onOpenImageSettings}
-                    className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-stone-800 whitespace-nowrap"
+                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-stone-800 whitespace-nowrap"
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    تنظیمات تصویر، برند، استیکر و رنگ
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">تنظیمات تصویر، برند و رنگ</span>
                   </button>
                 </div>
               </div>
