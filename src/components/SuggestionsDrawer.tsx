@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   ArrowUpLeft,
   BookmarkPlus,
+  Layers,
   Plus,
   Trash2,
   Upload,
@@ -31,6 +32,7 @@ interface SuggestionsDrawerProps {
   onAddSuggestion: (item: BakerySuggestion) => void;
   onDeleteSuggestion: (id: string) => void;
   onApplySuggestion: (item: BakerySuggestion) => void;
+  onOpenLayersEditor: () => void;
 }
 
 export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
@@ -43,6 +45,7 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
   onAddSuggestion,
   onDeleteSuggestion,
   onApplySuggestion,
+  onOpenLayersEditor,
 }) => {
   const [filterCat, setFilterCat] = useState<'all' | ProductCategory>('all');
   const [showAddForm, setShowAddForm] = useState(false);
@@ -189,6 +192,29 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
 
         {/* Action Bar + Category Filter */}
         <div className="space-y-3 border-b border-stone-200 bg-stone-50/70 px-6 py-4">
+          {/* Layer Editor Entry inside Content Hub */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-3.5 py-2.5">
+            <div className="min-w-0">
+              <span className="block text-xs font-bold text-stone-900">
+                ویرایشگر لایه‌ها و تصویر
+              </span>
+              <span className="text-[11px] text-stone-500">
+                مدیریت لایه‌های متن، قاب، استیکر زمرد، نان و قهوه و خروجی لایه‌باز
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenLayersEditor();
+              }}
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-stone-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 whitespace-nowrap"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              باز کردن ویرایشگر لایه‌ها
+            </button>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

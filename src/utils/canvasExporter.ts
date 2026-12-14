@@ -14,6 +14,10 @@ import {
   getSafeHttpUrl,
   toPersianDigits,
 } from './persian';
+import {
+  getStickerStandaloneSvg,
+  isStickerVisibleOnSlide,
+} from './stickerVectors';
 
 const STORY_WIDTH = 1080;
 const STORY_HEIGHT = 1920;
@@ -21,7 +25,9 @@ const STORY_HEIGHT = 1920;
 const DEFAULT_VISIBILITY: LayerVisibilityConfig = {
   background: true,
   frame: true,
+  brand: true,
   photo: true,
+  stickers: true,
   text: true,
   priceOrButton: true,
 };
@@ -76,6 +82,190 @@ function drawRoundedRect(
   ctx.arcTo(x, y + h, x, y, radius);
   ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
+}
+
+function drawPolygon(
+  ctx: CanvasRenderingContext2D,
+  points: Array<[number, number]>
+) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => {
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+}
+
+/**
+ * Draws the multi-faceted octagonal emerald-cut jewel at high DPI on Canvas 2D.
+ */
+function drawEmeraldGem(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  centerY: number,
+  width: number
+) {
+  const scale = width / 64;
+  const height = 76 * scale;
+  ctx.save();
+  ctx.translate(centerX - width / 2, centerY - height / 2);
+  ctx.scale(scale, scale);
+
+  // Body gradient
+  const bodyGrad = ctx.createLinearGradient(10, 6, 54, 70);
+  bodyGrad.addColorStop(0, '#6EE7B7');
+  bodyGrad.addColorStop(0.32, '#10B981');
+  bodyGrad.addColorStop(0.72, '#047857');
+  bodyGrad.addColorStop(1, '#064E3B');
+
+  const goldGrad = ctx.createLinearGradient(8, 4, 56, 72);
+  goldGrad.addColorStop(0, '#F5E1A4');
+  goldGrad.addColorStop(0.5, '#C9A24B');
+  goldGrad.addColorStop(1, '#F3DC9B');
+
+  // Outer octagon
+  drawPolygon(ctx, [
+    [18, 4],
+    [46, 4],
+    [60, 18],
+    [60, 58],
+    [46, 72],
+    [18, 72],
+    [4, 58],
+    [4, 18],
+  ]);
+  ctx.fillStyle = bodyGrad;
+  ctx.fill();
+  ctx.strokeStyle = goldGrad;
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Facets
+  const facets: Array<{ pts: Array<[number, number]>; fill: string }> = [
+    { pts: [[18, 4], [46, 4], [40, 15], [24, 15]], fill: 'rgba(167, 243, 208, 0.72)' },
+    { pts: [[18, 4], [24, 15], [15, 24], [4, 18]], fill: 'rgba(209, 250, 229, 0.65)' },
+    { pts: [[46, 4], [60, 18], [49, 24], [40, 15]], fill: 'rgba(52, 211, 153, 0.55)' },
+    { pts: [[4, 18], [15, 24], [15, 52], [4, 58]], fill: 'rgba(52, 211, 153, 0.48)' },
+    { pts: [[60, 18], [60, 58], [49, 52], [49, 24]], fill: 'rgba(6, 78, 59, 0.55)' },
+    { pts: [[4, 58], [15, 52], [24, 61], [18, 72]], fill: 'rgba(4, 120, 87, 0.6)' },
+    { pts: [[60, 58], [46, 72], [40, 61], [49, 52]], fill: 'rgba(2, 44, 34, 0.62)' },
+    { pts: [[24, 61], [40, 61], [46, 72], [18, 72]], fill: 'rgba(6, 95, 70, 0.72)' },
+  ];
+
+  facets.forEach((f) => {
+    drawPolygon(ctx, f.pts);
+    ctx.fillStyle = f.fill;
+    ctx.fill();
+  });
+
+  // Inner table
+  const tableGrad = ctx.createLinearGradient(18, 16, 48, 60);
+  tableGrad.addColorStop(0, '#A7F3D0');
+  tableGrad.addColorStop(0.38, '#10B981');
+  tableGrad.addColorStop(1, '#065F46');
+
+  drawPolygon(ctx, [
+    [24, 15],
+    [40, 15],
+    [49, 24],
+    [49, 52],
+    [40, 61],
+    [24, 61],
+    [15, 52],
+    [15, 24],
+  ]);
+  ctx.fillStyle = tableGrad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.55)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Specular highlight
+  drawPolygon(ctx, [
+    [25, 18],
+    [38, 18],
+    [22, 42],
+    [18, 26],
+  ]);
+  ctx.fillStyle = 'rgba(236, 253, 245, 0.4)';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawBrandSignature(
+  ctx: CanvasRenderingContext2D,
+  product: StoryProduct,
+  theme: ComputedSlideTheme,
+  centerY: number
+) {
+  const showName = product.showBrandSignature;
+  const showGem = product.showEmeraldGem;
+  if (!showName && !showGem) return;
+
+  ctx.save();
+  ctx.direction = 'rtl';
+  ctx.font = '800 34px Vazirmatn, sans-serif';
+  const label = product.shopName || 'کافه بیکری زمرد';
+  const textWidth = showName ? ctx.measureText(label).width : 0;
+  const gemWidth = showGem ? 44 : 0;
+  const gap = showName && showGem ? 18 : 0;
+  const totalWidth = textWidth + gemWidth + gap;
+
+  const centerX = STORY_WIDTH / 2;
+  const leftEdge = centerX - totalWidth / 2;
+  const rightEdge = centerX + totalWidth / 2;
+
+  // Tapered flanking hairlines
+  const lineColor = theme.isDark ? 'rgba(255,255,255,0.36)' : theme.border;
+  const lineMargin = 28;
+  const outerPad = 96;
+
+  if (leftEdge - lineMargin > outerPad) {
+    const gradL = ctx.createLinearGradient(outerPad, centerY, leftEdge - lineMargin, centerY);
+    gradL.addColorStop(0, 'rgba(255,255,255,0)');
+    gradL.addColorStop(1, lineColor);
+    ctx.strokeStyle = gradL;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(outerPad, centerY);
+    ctx.lineTo(leftEdge - lineMargin, centerY);
+    ctx.stroke();
+  }
+
+  if (STORY_WIDTH - outerPad > rightEdge + lineMargin) {
+    const gradR = ctx.createLinearGradient(
+      rightEdge + lineMargin,
+      centerY,
+      STORY_WIDTH - outerPad,
+      centerY
+    );
+    gradR.addColorStop(0, lineColor);
+    gradR.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = gradR;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rightEdge + lineMargin, centerY);
+    ctx.lineTo(STORY_WIDTH - outerPad, centerY);
+    ctx.stroke();
+  }
+
+  // In RTL, emerald gem sits on the right side of the lockup, brand text to its left
+  if (showGem) {
+    const gemCenterX = showName ? rightEdge - gemWidth / 2 : centerX;
+    drawEmeraldGem(ctx, gemCenterX, centerY, gemWidth);
+  }
+
+  if (showName) {
+    ctx.fillStyle = theme.textPrimary;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    const textCenterX = showGem ? leftEdge + textWidth / 2 : centerX;
+    ctx.fillText(label, textCenterX, centerY + 2);
+  }
+
+  ctx.restore();
 }
 
 function drawCoverImage(
@@ -226,10 +416,24 @@ export async function renderSlideToCanvas(
   const t = product.slideTransforms?.[slideNumber] ?? DEFAULT_SLIDE_TRANSFORM;
   const imgRadius = Math.round(Math.max(0, Math.min(36, t.radius)) * 2.8);
 
+  const showBrandBlock =
+    visibility.brand && (product.showBrandSignature || product.showEmeraldGem);
+  const topBrandShift = showBrandBlock && product.brandPosition === 'top' ? 88 : 0;
+  const bottomBrandReserve =
+    showBrandBlock && product.brandPosition === 'bottom' ? 88 : 0;
+
+  const activeStickers = visibility.stickers
+    ? (product.stickers ?? []).filter((s) =>
+        isStickerVisibleOnSlide(s, slideNumber)
+      )
+    : [];
+
   const onlyPhotoVisible =
     visibility.photo &&
     !visibility.background &&
     !visibility.frame &&
+    !showBrandBlock &&
+    activeStickers.length === 0 &&
     !visibility.text &&
     !visibility.priceOrButton;
 
@@ -240,12 +444,16 @@ export async function renderSlideToCanvas(
 
   drawBackgroundAndFrame(ctx, theme, visibility);
 
+  if (showBrandBlock && product.brandPosition === 'top') {
+    drawBrandSignature(ctx, product, theme, 128);
+  }
+
   // SLIDE 1
   if (slideNumber === 1) {
     const imgX = 96;
-    const imgY = 140;
+    const imgY = 128 + topBrandShift;
     const imgW = STORY_WIDTH - 192;
-    const imgH = 1360;
+    const imgH = 1360 - topBrandShift - bottomBrandReserve;
 
     if (visibility.photo) {
       if (productImg) {
@@ -273,15 +481,15 @@ export async function renderSlideToCanvas(
       ctx.fillStyle = theme.textPrimary;
       ctx.font =
         product.visualStyle === 'bold'
-          ? '400 88px Lalezar, Vazirmatn, sans-serif'
-          : '800 68px Vazirmatn, sans-serif';
+          ? '400 86px Lalezar, Vazirmatn, sans-serif'
+          : '800 66px Vazirmatn, sans-serif';
       drawWrappedText(
         ctx,
         product.name || 'نام محصول شما',
         STORY_WIDTH / 2,
-        imgY + imgH + 92,
+        imgY + imgH + 74,
         STORY_WIDTH - 200,
-        product.visualStyle === 'bold' ? 98 : 90,
+        product.visualStyle === 'bold' ? 94 : 86,
         2
       );
       ctx.restore();
@@ -295,9 +503,10 @@ export async function renderSlideToCanvas(
       : [];
 
     const imgX = 96;
-    const imgY = 140;
+    const imgY = 128 + topBrandShift;
     const imgW = STORY_WIDTH - 192;
-    const imgH = validSpecs.length > 0 ? 600 : 790;
+    const imgH =
+      (validSpecs.length > 0 ? 570 : 750) - Math.round((topBrandShift + bottomBrandReserve) * 0.5);
 
     if (visibility.photo && productImg) {
       drawCoverImage(ctx, productImg, imgX, imgY, imgW, imgH, imgRadius, t);
@@ -309,29 +518,29 @@ export async function renderSlideToCanvas(
       ctx.restore();
     }
 
-    const titleY = imgY + imgH + 74;
-    let afterTitleY = titleY + 68;
+    const titleY = imgY + imgH + 64;
+    let afterTitleY = titleY + 64;
     if (visibility.text) {
       ctx.save();
       ctx.direction = 'rtl';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillStyle = theme.textPrimary;
-      ctx.font = '800 50px Vazirmatn, sans-serif';
+      ctx.font = '800 48px Vazirmatn, sans-serif';
       afterTitleY = drawWrappedText(
         ctx,
         product.name || 'نام محصول شما',
         STORY_WIDTH / 2,
         titleY,
         STORY_WIDTH - 200,
-        68,
+        64,
         2
       );
 
       if (product.unitLabel.trim()) {
         ctx.fillStyle = theme.textSecondary;
-        ctx.font = '600 34px Vazirmatn, sans-serif';
-        ctx.fillText(product.unitLabel, STORY_WIDTH / 2, afterTitleY + 18);
+        ctx.font = '600 32px Vazirmatn, sans-serif';
+        ctx.fillText(product.unitLabel, STORY_WIDTH / 2, afterTitleY + 14);
       }
       ctx.restore();
     }
@@ -339,10 +548,10 @@ export async function renderSlideToCanvas(
     if (visibility.priceOrButton) {
       const priceBoxX = 96;
       const priceBoxW = STORY_WIDTH - 192;
-      const priceBoxY = afterTitleY + (product.unitLabel.trim() ? 98 : 48);
+      const priceBoxY = afterTitleY + (product.unitLabel.trim() ? 86 : 44);
       const hasPriceNote = Boolean(product.priceNote.trim());
       const discountPct = calculateDiscountPercent(product.price, product.originalPrice);
-      const priceBoxH = hasPriceNote ? 460 : 410;
+      const priceBoxH = hasPriceNote ? 430 : 385;
 
       ctx.save();
       ctx.fillStyle = theme.surfaceStrong;
@@ -358,25 +567,25 @@ export async function renderSlideToCanvas(
 
       if (discountPct) {
         ctx.fillStyle = theme.accent;
-        ctx.font = '700 34px Vazirmatn, sans-serif';
+        ctx.font = '700 32px Vazirmatn, sans-serif';
         ctx.fillText(
           `قیمت با ${toPersianDigits(discountPct)}٪ تخفیف`,
           STORY_WIDTH / 2,
-          priceBoxY + 72
+          priceBoxY + 66
         );
       }
 
       if (discountPct && product.originalPrice) {
         const oldText = `${formatToman(product.originalPrice)} تومان`;
         ctx.fillStyle = theme.textSecondary;
-        ctx.font = '500 40px Vazirmatn, sans-serif';
-        ctx.fillText(oldText, STORY_WIDTH / 2, priceBoxY + 134);
+        ctx.font = '500 38px Vazirmatn, sans-serif';
+        ctx.fillText(oldText, STORY_WIDTH / 2, priceBoxY + 124);
         const metrics = ctx.measureText(oldText);
         ctx.strokeStyle = theme.textSecondary;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(STORY_WIDTH / 2 - metrics.width / 2 - 12, priceBoxY + 134);
-        ctx.lineTo(STORY_WIDTH / 2 + metrics.width / 2 + 12, priceBoxY + 134);
+        ctx.moveTo(STORY_WIDTH / 2 - metrics.width / 2 - 12, priceBoxY + 124);
+        ctx.lineTo(STORY_WIDTH / 2 + metrics.width / 2 + 12, priceBoxY + 124);
         ctx.stroke();
       }
 
@@ -384,32 +593,32 @@ export async function renderSlideToCanvas(
       ctx.fillStyle = theme.textPrimary;
       ctx.font =
         product.visualStyle === 'bold'
-          ? '400 138px Lalezar, Vazirmatn, sans-serif'
-          : '900 124px Vazirmatn, sans-serif';
+          ? '400 132px Lalezar, Vazirmatn, sans-serif'
+          : '900 118px Vazirmatn, sans-serif';
       ctx.fillText(
         formattedPrice,
         STORY_WIDTH / 2,
-        discountPct ? priceBoxY + 244 : priceBoxY + 186
+        discountPct ? priceBoxY + 230 : priceBoxY + 178
       );
 
       ctx.fillStyle = theme.accent;
-      ctx.font = '700 42px Vazirmatn, sans-serif';
+      ctx.font = '700 40px Vazirmatn, sans-serif';
       ctx.fillText(
         'تومان',
         STORY_WIDTH / 2,
-        discountPct ? priceBoxY + 334 : priceBoxY + 290
+        discountPct ? priceBoxY + 316 : priceBoxY + 278
       );
 
       if (hasPriceNote) {
         ctx.fillStyle = theme.textSecondary;
-        ctx.font = '400 28px Vazirmatn, sans-serif';
-        ctx.fillText(product.priceNote, STORY_WIDTH / 2, priceBoxY + 404);
+        ctx.font = '400 26px Vazirmatn, sans-serif';
+        ctx.fillText(product.priceNote, STORY_WIDTH / 2, priceBoxY + 382);
       }
       ctx.restore();
 
       if (validSpecs.length > 0) {
-        const listTop = priceBoxY + priceBoxH + 56;
-        const rowH = 92;
+        const listTop = priceBoxY + priceBoxH + 46;
+        const rowH = 84;
         ctx.save();
         ctx.direction = 'rtl';
         ctx.textBaseline = 'middle';
@@ -425,12 +634,12 @@ export async function renderSlideToCanvas(
 
           ctx.textAlign = 'right';
           ctx.fillStyle = theme.textSecondary;
-          ctx.font = '500 30px Vazirmatn, sans-serif';
+          ctx.font = '500 28px Vazirmatn, sans-serif';
           ctx.fillText(spec.label || 'ویژگی', STORY_WIDTH - 96, y + rowH / 2);
 
           ctx.textAlign = 'left';
           ctx.fillStyle = theme.textPrimary;
-          ctx.font = '700 32px Vazirmatn, sans-serif';
+          ctx.font = '700 30px Vazirmatn, sans-serif';
           ctx.fillText(spec.value || '—', 96, y + rowH / 2);
         });
         ctx.restore();
@@ -441,9 +650,10 @@ export async function renderSlideToCanvas(
   // SLIDE 3
   if (slideNumber === 3) {
     const imgX = 96;
-    const imgY = 140;
+    const imgY = 128 + topBrandShift;
     const imgW = STORY_WIDTH - 192;
-    const imgH = product.showQrCode ? 680 : 860;
+    const imgH =
+      (product.showQrCode ? 640 : 810) - Math.round((topBrandShift + bottomBrandReserve) * 0.5);
 
     if (visibility.photo && productImg) {
       drawCoverImage(ctx, productImg, imgX, imgY, imgW, imgH, imgRadius, t);
@@ -455,8 +665,8 @@ export async function renderSlideToCanvas(
       ctx.restore();
     }
 
-    const ctaY = imgY + imgH + 92;
-    let afterCtaTitle = ctaY + 84;
+    const ctaY = imgY + imgH + 76;
+    let afterCtaTitle = ctaY + 80;
     if (visibility.text) {
       ctx.save();
       ctx.direction = 'rtl';
@@ -465,28 +675,28 @@ export async function renderSlideToCanvas(
       ctx.fillStyle = theme.textPrimary;
       ctx.font =
         product.visualStyle === 'bold'
-          ? '400 84px Lalezar, Vazirmatn, sans-serif'
-          : '800 62px Vazirmatn, sans-serif';
+          ? '400 80px Lalezar, Vazirmatn, sans-serif'
+          : '800 58px Vazirmatn, sans-serif';
       afterCtaTitle = drawWrappedText(
         ctx,
         product.ctaHeadline || 'همین حالا گرم و تازه سفارش دهید',
         STORY_WIDTH / 2,
         ctaY,
         STORY_WIDTH - 200,
-        product.visualStyle === 'bold' ? 92 : 84,
+        product.visualStyle === 'bold' ? 88 : 80,
         2
       );
 
       if (product.ctaSubtext.trim()) {
         ctx.fillStyle = theme.textSecondary;
-        ctx.font = '400 34px Vazirmatn, sans-serif';
+        ctx.font = '400 32px Vazirmatn, sans-serif';
         drawWrappedText(
           ctx,
           product.ctaSubtext,
           STORY_WIDTH / 2,
-          afterCtaTitle + 28,
+          afterCtaTitle + 24,
           STORY_WIDTH - 210,
-          52,
+          48,
           2
         );
       }
@@ -494,10 +704,10 @@ export async function renderSlideToCanvas(
     }
 
     if (visibility.priceOrButton) {
-      const btnY = product.showQrCode ? afterCtaTitle + 184 : afterCtaTitle + 210;
+      const btnY = product.showQrCode ? afterCtaTitle + 164 : afterCtaTitle + 186;
       const btnX = 116;
       const btnW = STORY_WIDTH - 232;
-      const btnH = 160;
+      const btnH = 152;
 
       ctx.save();
       ctx.fillStyle = theme.accent;
@@ -508,7 +718,7 @@ export async function renderSlideToCanvas(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = theme.accentText;
-      ctx.font = '800 48px Vazirmatn, sans-serif';
+      ctx.font = '800 46px Vazirmatn, sans-serif';
       ctx.fillText(
         product.linkStickerLabel || 'سفارش آنلاین',
         STORY_WIDTH / 2,
@@ -517,7 +727,7 @@ export async function renderSlideToCanvas(
       ctx.restore();
 
       if (product.showQrCode) {
-        const qrRowY = btnY + btnH + 64;
+        const qrRowY = btnY + btnH + 54;
         try {
           const qrTarget = getSafeHttpUrl(product.buyUrl) ?? 'https://nanoghahveh.ir';
           const qrDataUrl = await QRCode.toDataURL(qrTarget, {
@@ -532,37 +742,37 @@ export async function renderSlideToCanvas(
 
           ctx.save();
           ctx.fillStyle = theme.surface;
-          drawRoundedRect(ctx, 96, qrRowY, STORY_WIDTH - 192, 240, 32);
+          drawRoundedRect(ctx, 96, qrRowY, STORY_WIDTH - 192, 224, 32);
           ctx.fill();
           ctx.strokeStyle = theme.border;
           ctx.lineWidth = 2;
           ctx.stroke();
 
           ctx.fillStyle = '#FFFFFF';
-          drawRoundedRect(ctx, 126, qrRowY + 25, 190, 190, 20);
+          drawRoundedRect(ctx, 124, qrRowY + 22, 180, 180, 18);
           ctx.fill();
 
           if (qrImg) {
-            ctx.drawImage(qrImg, 136, qrRowY + 35, 170, 170);
+            ctx.drawImage(qrImg, 134, qrRowY + 32, 160, 160);
           }
 
           ctx.direction = 'rtl';
           ctx.textAlign = 'right';
           ctx.textBaseline = 'top';
           ctx.fillStyle = theme.textPrimary;
-          ctx.font = '700 34px Vazirmatn, sans-serif';
-          ctx.fillText('اسکن سریع برای سفارش', STORY_WIDTH - 132, qrRowY + 48);
+          ctx.font = '700 32px Vazirmatn, sans-serif';
+          ctx.fillText('اسکن سریع برای سفارش', STORY_WIDTH - 132, qrRowY + 42);
 
           if (product.deliveryNote.trim()) {
             ctx.fillStyle = theme.textSecondary;
-            ctx.font = '400 26px Vazirmatn, sans-serif';
+            ctx.font = '400 25px Vazirmatn, sans-serif';
             drawWrappedText(
               ctx,
               product.deliveryNote,
               STORY_WIDTH - 132,
-              qrRowY + 106,
+              qrRowY + 96,
               STORY_WIDTH - 480,
-              42,
+              40,
               2
             );
           }
@@ -571,6 +781,35 @@ export async function renderSlideToCanvas(
           // Ignore QR generation issues
         }
       }
+    }
+  }
+
+  if (showBrandBlock && product.brandPosition === 'bottom') {
+    drawBrandSignature(ctx, product, theme, STORY_HEIGHT - 122);
+  }
+
+  // Draw Decorative Graphical Stickers Layer (Emerald Stone & Bread/Coffee Elements)
+  if (activeStickers.length > 0) {
+    for (const sticker of activeStickers) {
+      const svgMarkup = getStickerStandaloneSvg(sticker.kind, `exp-${sticker.id}`);
+      const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+      const stickerImg = await loadImage(svgUrl);
+      if (!stickerImg) continue;
+
+      const baseSize = STORY_WIDTH * 0.205;
+      const cx = (sticker.x / 100) * STORY_WIDTH;
+      const cy = (sticker.y / 100) * STORY_HEIGHT;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.15, Math.min(1, sticker.opacity / 100));
+      ctx.translate(cx, cy);
+      ctx.rotate((sticker.rotation * Math.PI) / 180);
+      ctx.scale(sticker.scale, sticker.scale);
+      ctx.shadowColor = 'rgba(23, 23, 21, 0.2)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      ctx.drawImage(stickerImg, -baseSize / 2, -baseSize / 2, baseSize, baseSize);
+      ctx.restore();
     }
   }
 

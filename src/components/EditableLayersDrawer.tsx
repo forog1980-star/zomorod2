@@ -19,19 +19,30 @@ import {
 } from 'lucide-react';
 import {
   ComputedStoryPalette,
+  DecorativeStickerItem,
   LayerVisibilityConfig,
   SlideImageTransform,
+  StickerKind,
+  StickerSlideScope,
   StoryProduct,
 } from '../types/story';
 import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
 import { getSlideTheme } from '../utils/colorExtractor';
 import { downloadSlidePng, imageUrlToDataUrl } from '../utils/canvasExporter';
 import { StorySlideCard } from './StorySlideCard';
+import { StickerGraphic } from './DecorativeStickers';
 import {
   calculateDiscountPercent,
   formatToman,
   toPersianDigits,
 } from '../utils/persian';
+import {
+  STICKER_CATALOG,
+  createStickerFromKind,
+  getStickerInnerSvg,
+  getStickerMeta,
+  isStickerVisibleOnSlide,
+} from '../utils/stickerVectors';
 
 interface EditableLayersDrawerProps {
   open: boolean;
@@ -59,7 +70,9 @@ interface ParsedTextNode {
 const ALL_VISIBLE: LayerVisibilityConfig = {
   background: true,
   frame: true,
+  brand: true,
   photo: true,
+  stickers: true,
   text: true,
   priceOrButton: true,
 };
@@ -103,20 +116,30 @@ function buildEmbeddedPhotoLayeredFile(
   const radius = Math.round(Math.max(0, Math.min(36, t.radius)) * 2.8);
   const discountPct = calculateDiscountPercent(product.price, product.originalPrice);
 
+  const showBrand =
+    visibility.brand && (product.showBrandSignature || product.showEmeraldGem);
+  const activeStickers = visibility.stickers
+    ? (product.stickers ?? []).filter((s) => isStickerVisibleOnSlide(s, slideNum))
+    : [];
   const onlyPhoto =
     visibility.photo &&
     !visibility.background &&
     !visibility.frame &&
+    !showBrand &&
+    activeStickers.length === 0 &&
     !visibility.text &&
     !visibility.priceOrButton;
+
+  const topShift = showBrand && product.brandPosition === 'top' ? 86 : 0;
+  const bottomReserve = showBrand && product.brandPosition === 'bottom' ? 86 : 0;
 
   const photoBox = onlyPhoto
     ? { x: 0, y: 0, w: 1080, h: 1920, r: 0 }
     : slideNum === 1
-    ? { x: 96, y: 140, w: 888, h: 1360, r: radius }
+    ? { x: 96, y: 128 + topShift, w: 888, h: 1360 - topShift - bottomReserve, r: radius }
     : slideNum === 2
-    ? { x: 96, y: 140, w: 888, h: 780, r: radius }
-    : { x: 96, y: 140, w: 888, h: 860, r: radius };
+    ? { x: 96, y: 128 + topShift, w: 888, h: 750 - Math.round((topShift + bottomReserve) * 0.5), r: radius }
+    : { x: 96, y: 128 + topShift, w: 888, h: 810 - Math.round((topShift + bottomReserve) * 0.5), r: radius };
 
   const safeHref =
     embeddedImageDataUrl && embeddedImageDataUrl.startsWith('data:image/')
@@ -195,6 +218,40 @@ function buildEmbeddedPhotoLayeredFile(
     }
   }
 
+  const brandY = product.brandPosition === 'top' ? 128 : 1798;
+  const brandLayer = showBrand
+    ? `<g id="layer-brand" data-name="امضای برند و زمرد">
+        ${
+          product.showEmeraldGem
+            ? `<g transform="translate(${product.showBrandSignature ? 672 : 518}, ${brandY - 26}) scale(0.68)">
+                <polygon points="18,4 46,4 60,18 60,58 46,72 18,72 4,58 4,18" fill="#10B981" stroke="#D4AF37" stroke-width="2.6" />
+                <polygon points="24,15 40,15 49,24 49,52 40,61 24,61 15,52 15,24" fill="#34D399" />
+               </g>`
+            : ''
+        }
+        ${
+          product.showBrandSignature
+            ? `<text x="${product.showEmeraldGem ? 510 : 540}" y="${brandY + 10}" text-anchor="middle" fill="${theme.textPrimary}" font-family="Vazirmatn, sans-serif" font-size="34" font-weight="800">${escapeXml(product.shopName || 'کافه بیکری زمرد')}</text>`
+            : ''
+        }
+      </g>`
+    : '';
+
+  const stickerLayers = activeStickers
+    .map((stk) => {
+      const meta = getStickerMeta(stk.kind);
+      const cx = Math.round((stk.x / 100) * 1080);
+      const cy = Math.round((stk.y / 100) * 1920);
+      const scaleFactor = ((1080 * 0.205) / 120) * stk.scale;
+      const opacityVal = (Math.max(0.15, Math.min(1, stk.opacity / 100))).toFixed(2);
+      const inner = getStickerInnerSvg(stk.kind, `svg-${stk.id}`);
+      return `
+    <g id="layer-sticker-${escapeXml(stk.kind)}" data-name="استیکر: ${escapeXml(meta.label)}" opacity="${opacityVal}" transform="translate(${cx}, ${cy}) rotate(${stk.rotation}) scale(${scaleFactor.toFixed(3)}) translate(-60, -60)">
+      ${inner}
+    </g>`;
+    })
+    .join('\n');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
     <defs>
       <clipPath id="photoClip">
@@ -203,8 +260,10 @@ function buildEmbeddedPhotoLayeredFile(
     </defs>
     ${bgLayer}
     ${frameLayer}
+    ${brandLayer}
     ${photoLayer}
     ${contentLayers}
+    ${stickerLayers}
   </svg>`;
 }
 
@@ -220,6 +279,9 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
   const [activeSlide, setActiveSlide] = useState<1 | 2 | 3>(1);
   const [visibility, setVisibility] = useState<LayerVisibilityConfig>(ALL_VISIBLE);
   const [isExporting, setIsExporting] = useState<null | 'png' | 'layered'>(null);
+  const [expandedStickerKind, setExpandedStickerKind] = useState<StickerKind | null>(
+    'emerald-stone'
+  );
 
   // AI generated editable layer state
   const [aiSvgMarkup, setAiSvgMarkup] = useState<string>('');
@@ -282,7 +344,9 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
       setVisibility({
         background: false,
         frame: false,
+        brand: false,
         photo: true,
+        stickers: false,
         text: false,
         priceOrButton: false,
       });
@@ -290,7 +354,9 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
       setVisibility({
         background: true,
         frame: false,
+        brand: false,
         photo: false,
+        stickers: false,
         text: false,
         priceOrButton: false,
       });
@@ -298,11 +364,60 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
       setVisibility({
         background: false,
         frame: false,
+        brand: false,
         photo: false,
+        stickers: false,
         text: false,
         priceOrButton: false,
       });
     }
+  };
+
+  const stickers = product.stickers ?? [];
+
+  const handleToggleLayerSticker = (kind: StickerKind) => {
+    const existing = stickers.find((s) => s.kind === kind);
+    if (existing) {
+      const nextEnabled = !existing.enabled;
+      onChange((prev) => ({
+        ...prev,
+        stickers: (prev.stickers ?? []).map((s) =>
+          s.kind === kind
+            ? {
+                ...s,
+                enabled: nextEnabled,
+                slides: nextEnabled ? activeSlide : s.slides,
+              }
+            : s
+        ),
+      }));
+      if (nextEnabled) {
+        setVisibility((v) => ({ ...v, stickers: true }));
+        setExpandedStickerKind(kind);
+      }
+    } else {
+      onChange((prev) => ({
+        ...prev,
+        stickers: [
+          ...(prev.stickers ?? []),
+          createStickerFromKind(kind, { slides: activeSlide }),
+        ],
+      }));
+      setVisibility((v) => ({ ...v, stickers: true }));
+      setExpandedStickerKind(kind);
+    }
+  };
+
+  const handleUpdateLayerSticker = (
+    kind: StickerKind,
+    patch: Partial<DecorativeStickerItem>
+  ) => {
+    onChange((prev) => ({
+      ...prev,
+      stickers: (prev.stickers ?? []).map((s) =>
+        s.kind === kind ? { ...s, ...patch } : s
+      ),
+    }));
   };
 
   const handleDownloadPngWithLayers = async () => {
@@ -450,6 +565,8 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
   }> = [
     { key: 'background', label: 'پس‌زمینه رنگی', showOnSlide: true },
     { key: 'frame', label: 'قاب دور استوری', showOnSlide: true },
+    { key: 'brand', label: 'امضای «کافه بیکری زمرد» و زمرد', showOnSlide: true },
+    { key: 'stickers', label: 'استیکر سنگ زمرد و المان‌های نان و قهوه', showOnSlide: true },
     { key: 'photo', label: 'تصویر محصول', showOnSlide: true },
     {
       key: 'text',
@@ -681,6 +798,252 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
                         </div>
                       );
                     })}
+                </div>
+                {/* Decorative Stickers Individual Editable Layers */}
+                <div className="mt-5 border-t border-stone-200 pt-5">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-bold text-stone-900">
+                        لایه‌های استیکر زمرد و المان‌های نان و قهوه
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-stone-500">
+                        هر استیکر به‌صورت یک لایه مجزا روی استوری و فایل لایه‌باز ذخیره می‌شود
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-stone-200 rounded-xl border border-stone-200">
+                    {STICKER_CATALOG.map((meta) => {
+                      const existing = stickers.find((s) => s.kind === meta.kind);
+                      const isEnabled = Boolean(existing?.enabled);
+                      const isExpanded = isEnabled && expandedStickerKind === meta.kind;
+                      const slideScopeText = !existing
+                        ? 'اضافه‌نشده'
+                        : existing.slides === 'all'
+                        ? 'همه اسلایدها'
+                        : `اسلاید ${toPersianDigits(existing.slides)}`;
+
+                      return (
+                        <div key={meta.kind} className="px-3.5 py-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleLayerSticker(meta.kind)}
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                                  isEnabled
+                                    ? 'bg-emerald-800 text-white'
+                                    : 'bg-stone-100 text-stone-400 hover:bg-stone-200'
+                                }`}
+                                aria-label={
+                                  isEnabled
+                                    ? `مخفی کردن ${meta.label}`
+                                    : `فعال کردن ${meta.label}`
+                                }
+                              >
+                                {isEnabled ? (
+                                  <Eye className="h-4 w-4" />
+                                ) : (
+                                  <EyeOff className="h-4 w-4" />
+                                )}
+                              </button>
+
+                              <StickerGraphic
+                                kind={meta.kind}
+                                size={30}
+                                className={`shrink-0 transition-opacity ${
+                                  isEnabled ? 'opacity-100' : 'opacity-45'
+                                }`}
+                              />
+
+                              <div className="min-w-0">
+                                <span
+                                  className={`block truncate text-xs font-semibold ${
+                                    isEnabled
+                                      ? 'text-stone-900'
+                                      : 'text-stone-400'
+                                  }`}
+                                >
+                                  {meta.label}
+                                </span>
+                                <span className="text-[10.5px] text-stone-500">
+                                  {meta.groupLabel} · {slideScopeText}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              {isEnabled && existing ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedStickerKind((cur) =>
+                                      cur === meta.kind ? null : meta.kind
+                                    )
+                                  }
+                                  className="h-7 rounded-md border border-stone-200 bg-white px-2.5 text-[11px] font-semibold text-stone-700 hover:border-stone-900 whitespace-nowrap"
+                                >
+                                  {isExpanded ? 'بستن تنظیمات' : 'چیدمان'}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleLayerSticker(meta.kind)}
+                                  className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 whitespace-nowrap"
+                                >
+                                  افزودن به اسلاید {toPersianDigits(activeSlide)}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {isExpanded && existing && (
+                            <div className="mt-3 space-y-3 rounded-lg border border-stone-200/80 bg-stone-50/80 p-3">
+                              <div className="grid grid-cols-4 gap-1 rounded-lg bg-stone-200/70 p-0.5">
+                                {(
+                                  [
+                                    { id: 'all', label: 'همه' },
+                                    { id: 1, label: 'اسلاید ۱' },
+                                    { id: 2, label: 'اسلاید ۲' },
+                                    { id: 3, label: 'اسلاید ۳' },
+                                  ] as Array<{ id: StickerSlideScope; label: string }>
+                                ).map((opt) => (
+                                  <button
+                                    key={String(opt.id)}
+                                    type="button"
+                                    onClick={() =>
+                                      handleUpdateLayerSticker(meta.kind, {
+                                        slides: opt.id,
+                                      })
+                                    }
+                                    className={`h-7 rounded-md text-[10.5px] font-semibold transition-colors whitespace-nowrap ${
+                                      existing.slides === opt.id
+                                        ? 'bg-white text-stone-900 shadow-xs'
+                                        : 'text-stone-600 hover:text-stone-900'
+                                    }`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                ))}
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                <div>
+                                  <div className="mb-1 flex items-center justify-between text-[10.5px] text-stone-600">
+                                    <span>اندازه</span>
+                                    <span className="tabular-fa font-semibold text-stone-900">
+                                      {toPersianDigits(Math.round(existing.scale * 100))}٪
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0.55}
+                                    max={1.7}
+                                    step={0.05}
+                                    value={existing.scale}
+                                    onChange={(e) =>
+                                      handleUpdateLayerSticker(meta.kind, {
+                                        scale: Number(e.target.value),
+                                      })
+                                    }
+                                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                                  />
+                                </div>
+
+                                <div>
+                                  <div className="mb-1 flex items-center justify-between text-[10.5px] text-stone-600">
+                                    <span>چرخش</span>
+                                    <span className="tabular-fa font-semibold text-stone-900">
+                                      {toPersianDigits(existing.rotation)}°
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={-45}
+                                    max={45}
+                                    step={1}
+                                    value={existing.rotation}
+                                    onChange={(e) =>
+                                      handleUpdateLayerSticker(meta.kind, {
+                                        rotation: Number(e.target.value),
+                                      })
+                                    }
+                                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                                  />
+                                </div>
+
+                                <div>
+                                  <div className="mb-1 flex items-center justify-between text-[10.5px] text-stone-600">
+                                    <span>شفافیت</span>
+                                    <span className="tabular-fa font-semibold text-stone-900">
+                                      {toPersianDigits(existing.opacity)}٪
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={25}
+                                    max={100}
+                                    step={1}
+                                    value={existing.opacity}
+                                    onChange={(e) =>
+                                      handleUpdateLayerSticker(meta.kind, {
+                                        opacity: Number(e.target.value),
+                                      })
+                                    }
+                                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                                  />
+                                </div>
+
+                                <div>
+                                  <div className="mb-1 flex items-center justify-between text-[10.5px] text-stone-600">
+                                    <span>چپ و راست</span>
+                                    <span className="tabular-fa font-semibold text-stone-900">
+                                      {toPersianDigits(existing.x)}٪
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={8}
+                                    max={92}
+                                    step={1}
+                                    value={existing.x}
+                                    onChange={(e) =>
+                                      handleUpdateLayerSticker(meta.kind, {
+                                        x: Number(e.target.value),
+                                      })
+                                    }
+                                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                                  />
+                                </div>
+
+                                <div>
+                                  <div className="mb-1 flex items-center justify-between text-[10.5px] text-stone-600">
+                                    <span>بالا و پایین</span>
+                                    <span className="tabular-fa font-semibold text-stone-900">
+                                      {toPersianDigits(existing.y)}٪
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={8}
+                                    max={92}
+                                    step={1}
+                                    value={existing.y}
+                                    onChange={(e) =>
+                                      handleUpdateLayerSticker(meta.kind, {
+                                        y: Number(e.target.value),
+                                      })
+                                    }
+                                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 

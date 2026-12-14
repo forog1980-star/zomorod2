@@ -13,6 +13,8 @@ import {
   getSafeHttpUrl,
   toPersianDigits,
 } from '../utils/persian';
+import { EmeraldGem } from './EmeraldGem';
+import { SlideStickersOverlay } from './DecorativeStickers';
 
 interface StorySlideCardProps {
   slideNumber: 1 | 2 | 3;
@@ -25,7 +27,9 @@ interface StorySlideCardProps {
 const DEFAULT_VISIBILITY: LayerVisibilityConfig = {
   background: true,
   frame: true,
+  brand: true,
   photo: true,
+  stickers: true,
   text: true,
   priceOrButton: true,
 };
@@ -86,12 +90,67 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
   const photoRadiusPx = Math.max(0, Math.min(36, t.radius));
 
+  const showBrandBlock =
+    visibility.brand && (product.showBrandSignature || product.showEmeraldGem);
+
+  const hasActiveSlideStickers =
+    visibility.stickers &&
+    (product.stickers ?? []).some(
+      (s) => s.enabled && (s.slides === 'all' || s.slides === slideNumber)
+    );
+
   const onlyPhotoVisible =
     visibility.photo &&
     !visibility.background &&
     !visibility.frame &&
+    !showBrandBlock &&
+    !hasActiveSlideStickers &&
     !visibility.text &&
     !visibility.priceOrButton;
+
+  const renderBrandSignature = () => {
+    if (!showBrandBlock) return null;
+    const hairlineColor = theme.isDark
+      ? 'rgba(255, 255, 255, 0.34)'
+      : theme.border;
+
+    return (
+      <div
+        className={`flex w-full items-center justify-center gap-2.5 ${
+          product.brandPosition === 'top' ? 'pb-[3.2%]' : 'pt-[3.5%]'
+        }`}
+      >
+        <span
+          className="h-[1px] flex-1"
+          style={{
+            background: `linear-gradient(to left, ${hairlineColor}, transparent)`,
+          }}
+        />
+        <div className="flex shrink-0 items-center gap-1.5">
+          {product.showEmeraldGem && (
+            <EmeraldGem
+              size={compact ? 15 : 17}
+              className="shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.22)]"
+            />
+          )}
+          {product.showBrandSignature && (
+            <span
+              className="text-[10.5px] font-extrabold tracking-tight sm:text-[11.5px]"
+              style={{ color: theme.textPrimary }}
+            >
+              {product.shopName || 'کافه بیکری زمرد'}
+            </span>
+          )}
+        </div>
+        <span
+          className="h-[1px] flex-1"
+          style={{
+            background: `linear-gradient(to right, ${hairlineColor}, transparent)`,
+          }}
+        />
+      </div>
+    );
+  };
 
   const renderFallbackArt = () => (
     <div
@@ -140,7 +199,6 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
         />
       )}
 
-      {/* Special full-bleed photo mode when user isolates ONLY the photo */}
       {onlyPhotoVisible ? (
         <div className="relative h-full w-full overflow-hidden">
           {product.imageUrl && !imgError ? (
@@ -159,12 +217,15 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
       ) : (
         <div
           className={`relative flex h-full flex-col ${
-            compact ? 'px-[8.5%] py-[9%]' : 'px-[9%] py-[9.5%]'
+            compact ? 'px-[8.5%] py-[8%]' : 'px-[9%] py-[8.5%]'
           }`}
         >
+          {/* Optional Artistic Brand Signature at TOP */}
+          {product.brandPosition === 'top' && renderBrandSignature()}
+
           {/* SLIDE 1 */}
           {slideNumber === 1 && (
-            <div className="flex flex-1 flex-col items-center justify-between gap-[5%]">
+            <div className="flex flex-1 flex-col items-center justify-between gap-[4.5%]">
               {visibility.photo && (
                 <div
                   className="relative w-full flex-1 overflow-hidden"
@@ -189,12 +250,12 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
               )}
 
               {visibility.text && (
-                <div className="w-full pt-1 pb-1 text-center">
+                <div className="w-full pt-0.5 pb-0.5 text-center">
                   <h3
-                    className={`leading-[1.32] text-balance ${
+                    className={`leading-[1.3] text-balance ${
                       isBold
-                        ? 'font-display-fa text-[23px] sm:text-[26px]'
-                        : 'text-[18px] font-extrabold sm:text-[20px]'
+                        ? 'font-display-fa text-[22px] sm:text-[25px]'
+                        : 'text-[17px] font-extrabold sm:text-[19px]'
                     }`}
                   >
                     {product.name || 'نام محصول شما'}
@@ -206,11 +267,11 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
           {/* SLIDE 2 */}
           {slideNumber === 2 && (
-            <div className="flex flex-1 flex-col items-center justify-between gap-[4.5%]">
+            <div className="flex flex-1 flex-col items-center justify-between gap-[3.5%]">
               {visibility.photo && (
                 <div
                   className={`relative w-full overflow-hidden ${
-                    validSpecs.length > 0 ? 'aspect-[16/10.5]' : 'aspect-[4/3.6]'
+                    validSpecs.length > 0 ? 'aspect-[16/10]' : 'aspect-[4/3.35]'
                   }`}
                   style={{
                     borderRadius: `${photoRadiusPx}px`,
@@ -234,12 +295,12 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
               {visibility.text && (
                 <div className="w-full text-center">
-                  <h3 className="line-clamp-2 text-[13.5px] font-extrabold leading-snug text-balance sm:text-[15px]">
+                  <h3 className="line-clamp-2 text-[13px] font-extrabold leading-snug text-balance sm:text-[14.5px]">
                     {product.name || 'نام محصول شما'}
                   </h3>
                   {product.unitLabel && (
                     <p
-                      className="mt-1 text-[10.5px] font-semibold sm:text-[11px]"
+                      className="mt-0.5 text-[10px] font-semibold sm:text-[10.5px]"
                       style={{ color: theme.textSecondary }}
                     >
                       {product.unitLabel}
@@ -250,7 +311,7 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
               {visibility.priceOrButton && (
                 <div
-                  className="flex w-full flex-col items-center justify-center rounded-[14px] px-4 py-4 text-center"
+                  className="flex w-full flex-col items-center justify-center rounded-[14px] px-4 py-3.5 text-center"
                   style={{
                     backgroundColor: theme.surfaceStrong,
                     border: `1px solid ${theme.border}`,
@@ -258,7 +319,7 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                 >
                   {discountPct && (
                     <span
-                      className="text-[10px] font-bold sm:text-[11px]"
+                      className="text-[10px] font-bold sm:text-[10.5px]"
                       style={{ color: theme.accent }}
                     >
                       قیمت با {toPersianDigits(discountPct)}٪ تخفیف
@@ -267,7 +328,7 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
                   {discountPct && product.originalPrice && (
                     <span
-                      className="tabular-fa mt-1 text-[11.5px] font-medium line-through opacity-70"
+                      className="tabular-fa mt-0.5 text-[11px] font-medium line-through opacity-70"
                       style={{ color: theme.textSecondary }}
                     >
                       {formatToman(product.originalPrice)} تومان
@@ -275,17 +336,17 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                   )}
 
                   <div
-                    className={`tabular-fa mt-1 leading-none tracking-tight ${
+                    className={`tabular-fa mt-0.5 leading-none tracking-tight ${
                       isBold
-                        ? 'font-display-fa text-[36px] sm:text-[42px]'
-                        : 'text-[31px] font-black sm:text-[36px]'
+                        ? 'font-display-fa text-[34px] sm:text-[40px]'
+                        : 'text-[29px] font-black sm:text-[34px]'
                     }`}
                   >
                     {formatToman(product.price)}
                   </div>
 
                   <span
-                    className="mt-1.5 text-[11px] font-bold sm:text-[12px]"
+                    className="mt-1 text-[10.5px] font-bold sm:text-[11.5px]"
                     style={{ color: theme.accent }}
                   >
                     تومان
@@ -293,7 +354,7 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
                   {product.priceNote.trim() && (
                     <p
-                      className="mt-2 line-clamp-2 text-[9px] leading-relaxed sm:text-[9.5px]"
+                      className="mt-1.5 line-clamp-2 text-[9px] leading-relaxed"
                       style={{ color: theme.textSecondary }}
                     >
                       {product.priceNote}
@@ -303,11 +364,11 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
               )}
 
               {visibility.priceOrButton && validSpecs.length > 0 && (
-                <div className="w-full pt-1">
+                <div className="w-full pt-0.5">
                   {validSpecs.map((spec) => (
                     <div
                       key={spec.id}
-                      className="flex items-center justify-between gap-2 py-1.5 text-[9.5px] sm:text-[10.5px]"
+                      className="flex items-center justify-between gap-2 py-1 text-[9.5px] sm:text-[10px]"
                       style={{ borderTop: `1px solid ${theme.border}` }}
                     >
                       <span
@@ -328,11 +389,11 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
           {/* SLIDE 3 */}
           {slideNumber === 3 && (
-            <div className="flex flex-1 flex-col items-center justify-between gap-[5%]">
+            <div className="flex flex-1 flex-col items-center justify-between gap-[4%]">
               {visibility.photo && (
                 <div
                   className={`relative w-full overflow-hidden ${
-                    product.showQrCode ? 'aspect-[16/11]' : 'aspect-[4/3.8]'
+                    product.showQrCode ? 'aspect-[16/10.5]' : 'aspect-[4/3.55]'
                   }`}
                   style={{
                     borderRadius: `${photoRadiusPx}px`,
@@ -357,17 +418,17 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
               {visibility.text && (
                 <div className="w-full px-1 text-center">
                   <h3
-                    className={`leading-[1.35] text-balance ${
+                    className={`leading-[1.32] text-balance ${
                       isBold
-                        ? 'font-display-fa text-[21px] sm:text-[24px]'
-                        : 'text-[16.5px] font-extrabold sm:text-[18px]'
+                        ? 'font-display-fa text-[20px] sm:text-[23px]'
+                        : 'text-[16px] font-extrabold sm:text-[17.5px]'
                     }`}
                   >
                     {product.ctaHeadline || 'همین حالا گرم و تازه سفارش دهید'}
                   </h3>
                   {product.ctaSubtext.trim() && (
                     <p
-                      className="mt-1.5 line-clamp-2 text-[10px] leading-relaxed sm:text-[11px]"
+                      className="mt-1 line-clamp-2 text-[9.5px] leading-relaxed sm:text-[10.5px]"
                       style={{ color: theme.textSecondary }}
                     >
                       {product.ctaSubtext}
@@ -384,27 +445,27 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="flex w-full items-center justify-center gap-2 rounded-[12px] px-4 py-3.5 text-center transition-opacity hover:opacity-90"
+                      className="flex w-full items-center justify-center gap-2 rounded-[12px] px-4 py-3 text-center transition-opacity hover:opacity-90"
                       style={{
                         backgroundColor: theme.accent,
                         color: theme.accentText,
                       }}
                     >
                       <ExternalLink className="h-4 w-4 shrink-0" />
-                      <span className="truncate text-[13px] font-extrabold sm:text-[14px]">
+                      <span className="truncate text-[12.5px] font-extrabold sm:text-[13.5px]">
                         {product.linkStickerLabel || 'سفارش آنلاین'}
                       </span>
                     </a>
                   ) : (
                     <div
-                      className="flex w-full items-center justify-center gap-2 rounded-[12px] px-4 py-3.5 text-center"
+                      className="flex w-full items-center justify-center gap-2 rounded-[12px] px-4 py-3 text-center"
                       style={{
                         backgroundColor: theme.accent,
                         color: theme.accentText,
                       }}
                     >
                       <ExternalLink className="h-4 w-4 shrink-0" />
-                      <span className="truncate text-[13px] font-extrabold sm:text-[14px]">
+                      <span className="truncate text-[12.5px] font-extrabold sm:text-[13.5px]">
                         {product.linkStickerLabel || 'سفارش آنلاین'}
                       </span>
                     </div>
@@ -414,14 +475,14 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
               {visibility.priceOrButton && product.showQrCode && (
                 <div
-                  className="flex w-full items-center justify-between gap-3 rounded-[12px] p-2.5"
+                  className="flex w-full items-center justify-between gap-3 rounded-[12px] p-2"
                   style={{
                     backgroundColor: theme.surface,
                     border: `1px solid ${theme.border}`,
                   }}
                 >
                   <div className="min-w-0 flex-1 text-right">
-                    <p className="text-[10px] font-bold sm:text-[10.5px]">
+                    <p className="text-[9.5px] font-bold sm:text-[10px]">
                       اسکن سریع برای سفارش
                     </p>
                     {product.deliveryNote.trim() && (
@@ -433,7 +494,7 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                       </p>
                     )}
                   </div>
-                  <div className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-[8px] bg-white p-1">
+                  <div className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-[8px] bg-white p-1">
                     {qrDataUrl ? (
                       <img
                         src={qrDataUrl}
@@ -448,8 +509,19 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
               )}
             </div>
           )}
+
+          {/* Optional Artistic Brand Signature at BOTTOM */}
+          {product.brandPosition === 'bottom' && renderBrandSignature()}
         </div>
       )}
+
+      {/* Decorative Graphical Stickers Layer (Emerald Stone & Bread/Coffee Elements) */}
+      <SlideStickersOverlay
+        stickers={product.stickers ?? []}
+        slideNumber={slideNumber}
+        visible={visibility.stickers}
+        compact={compact}
+      />
     </div>
   );
 };

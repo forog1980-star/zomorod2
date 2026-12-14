@@ -11,6 +11,30 @@ export type ColorMood = 'contrast' | 'soft' | 'deep';
 
 export type VisualStyle = 'editorial' | 'bold' | 'minimal';
 
+export type BrandPosition = 'top' | 'bottom';
+
+export type StickerKind =
+  | 'emerald-stone'
+  | 'croissant'
+  | 'wheat-sheaf'
+  | 'sourdough-loaf'
+  | 'coffee-beans'
+  | 'coffee-cup';
+
+export type StickerSlideScope = 'all' | 1 | 2 | 3;
+
+export interface DecorativeStickerItem {
+  id: string;
+  kind: StickerKind;
+  enabled: boolean;
+  slides: StickerSlideScope;
+  x: number; // 8 to 92 (% from left)
+  y: number; // 8 to 92 (% from top)
+  scale: number; // 0.55 to 1.8
+  rotation: number; // -45 to 45 deg
+  opacity: number; // 20 to 100 (%)
+}
+
 export interface SlideImageTransform {
   zoom: number; // 1 to 2.0
   offsetX: number; // -40 to 40 (%)
@@ -49,6 +73,10 @@ export interface StoryProduct {
   shopName: string;
   shopHandle: string;
   deliveryNote: string;
+  showBrandSignature: boolean;
+  showEmeraldGem: boolean;
+  brandPosition: BrandPosition;
+  stickers: DecorativeStickerItem[];
   colorMood: ColorMood;
   visualStyle: VisualStyle;
   autoColorMatch: boolean;
@@ -87,7 +115,16 @@ export interface CategoryPreset {
   category: ProductCategory;
   categoryTitle: string;
   shortLabel: string;
-  data: Omit<StoryProduct, 'shopName' | 'shopHandle' | 'deliveryNote'>;
+  data: Omit<
+    StoryProduct,
+    | 'shopName'
+    | 'shopHandle'
+    | 'deliveryNote'
+    | 'showBrandSignature'
+    | 'showEmeraldGem'
+    | 'brandPosition'
+    | 'stickers'
+  >;
 }
 
 export interface BakerySuggestion {
@@ -114,7 +151,9 @@ export interface BakerySuggestion {
 export interface LayerVisibilityConfig {
   background: boolean;
   frame: boolean;
+  brand: boolean;
   photo: boolean;
+  stickers: boolean;
   text: boolean;
   priceOrButton: boolean;
 }
