@@ -7,7 +7,7 @@ import {
   StoryProduct,
 } from '../types/story';
 import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
-import { getSlideTheme } from './colorExtractor';
+import { getSlideTheme, mixHexColors } from './colorExtractor';
 import {
   calculateDiscountPercent,
   formatToman,
@@ -358,29 +358,60 @@ function drawBackgroundAndFrame(
   visibility: LayerVisibilityConfig
 ) {
   if (visibility.background) {
-    const grad = ctx.createLinearGradient(0, 0, STORY_WIDTH * 0.35, STORY_HEIGHT);
+    const midStop = Math.max(0.15, Math.min(0.85, theme.gradientMidpoint / 100));
+    const midColor = theme.bgMid ?? mixHexColors(theme.bgStart, theme.bgEnd, 0.5);
+
+    let grad: CanvasGradient;
+    if (theme.gradientType === 'radial') {
+      grad = ctx.createRadialGradient(
+        STORY_WIDTH * 0.5,
+        STORY_HEIGHT * 0.34,
+        24,
+        STORY_WIDTH * 0.5,
+        STORY_HEIGHT * 0.34,
+        STORY_HEIGHT * 0.74
+      );
+    } else {
+      const rad = ((theme.gradientAngle - 90) * Math.PI) / 180;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+      const halfLen =
+        (Math.abs(dx) * STORY_WIDTH + Math.abs(dy) * STORY_HEIGHT) / 2;
+      const cx = STORY_WIDTH / 2;
+      const cy = STORY_HEIGHT / 2;
+      grad = ctx.createLinearGradient(
+        cx - dx * halfLen,
+        cy - dy * halfLen,
+        cx + dx * halfLen,
+        cy + dy * halfLen
+      );
+    }
+
     grad.addColorStop(0, theme.bgStart);
+    grad.addColorStop(midStop, midColor);
     grad.addColorStop(1, theme.bgEnd);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
 
-    ctx.save();
-    const radial = ctx.createRadialGradient(
-      STORY_WIDTH * 0.8,
-      STORY_HEIGHT * 0.14,
-      40,
-      STORY_WIDTH * 0.8,
-      STORY_HEIGHT * 0.14,
-      720
-    );
-    radial.addColorStop(
-      0,
-      theme.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.36)'
-    );
-    radial.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = radial;
-    ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
-    ctx.restore();
+    if (theme.softGlow) {
+      ctx.save();
+      const radial = ctx.createRadialGradient(
+        STORY_WIDTH * 0.8,
+        STORY_HEIGHT * 0.14,
+        40,
+        STORY_WIDTH * 0.8,
+        STORY_HEIGHT * 0.14,
+        720
+      );
+      radial.addColorStop(
+        0,
+        theme.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.36)'
+      );
+      radial.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+      ctx.restore();
+    }
   } else {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);

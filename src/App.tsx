@@ -6,6 +6,7 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_SLIDE_TRANSFORM,
   createDefaultSlideTransforms,
+  resolvePresetImageUrl,
 } from './data/presets';
 import {
   BakerySuggestion,
@@ -15,7 +16,9 @@ import {
   StoryProduct,
 } from './types/story';
 import {
+  DEFAULT_SLIDE_GRADIENT,
   buildStoryPalette,
+  createDefaultSlideGradients,
   extractPaletteFromImage,
   getSlideTheme,
 } from './utils/colorExtractor';
@@ -41,6 +44,7 @@ const DEFAULT_SHOP_PREFS = {
   showEmeraldGem: true,
   brandPosition: 'top' as const,
   stickers: createDefaultStickers(),
+  slideGradients: createDefaultSlideGradients(),
 };
 
 const VALID_MOODS: ColorMood[] = ['contrast', 'soft', 'deep'];
@@ -96,12 +100,21 @@ function getInitialProduct(): StoryProduct {
             }
           : createDefaultSlideTransforms();
 
+        const gradients = parsed.slideGradients
+          ? {
+              1: { ...DEFAULT_SLIDE_GRADIENT, ...parsed.slideGradients[1] },
+              2: { ...DEFAULT_SLIDE_GRADIENT, ...parsed.slideGradients[2] },
+              3: { ...DEFAULT_SLIDE_GRADIENT, ...parsed.slideGradients[3] },
+            }
+          : createDefaultSlideGradients();
+
         return {
           ...basePreset,
           ...DEFAULT_SHOP_PREFS,
           ...parsed,
           colorMood: mood,
           slideTransforms: transforms,
+          slideGradients: gradients,
           stickers: Array.isArray(parsed.stickers)
             ? parsed.stickers
             : createDefaultStickers(),
@@ -109,7 +122,7 @@ function getInitialProduct(): StoryProduct {
           showQrCode: Boolean(parsed.showQrCode),
           imageUrl:
             parsed.imageUrl && !parsed.imageUrl.startsWith('blob:')
-              ? parsed.imageUrl
+              ? resolvePresetImageUrl(parsed.imageUrl)
               : basePreset.imageUrl,
         };
       }
@@ -122,6 +135,7 @@ function getInitialProduct(): StoryProduct {
     ...basePreset,
     ...DEFAULT_SHOP_PREFS,
     stickers: createDefaultStickers(),
+    slideGradients: createDefaultSlideGradients(),
   };
 }
 
@@ -216,9 +230,15 @@ export default function App() {
       buildStoryPalette(
         product.selectedColorHex,
         product.secondaryColorHex,
-        product.colorMood
+        product.colorMood,
+        product.slideGradients
       ),
-    [product.selectedColorHex, product.secondaryColorHex, product.colorMood]
+    [
+      product.selectedColorHex,
+      product.secondaryColorHex,
+      product.colorMood,
+      product.slideGradients,
+    ]
   );
 
   const showToast = useCallback((msg: string) => {
@@ -270,6 +290,7 @@ export default function App() {
         showEmeraldGem: prev.showEmeraldGem,
         brandPosition: prev.brandPosition,
         stickers: prev.stickers,
+        slideGradients: prev.slideGradients,
       }));
       showToast(`قالب «${found.shortLabel}» بارگذاری شد`);
     },
@@ -375,6 +396,7 @@ export default function App() {
       slideTransforms: createDefaultSlideTransforms(),
       ...DEFAULT_SHOP_PREFS,
       stickers: createDefaultStickers(),
+      slideGradients: createDefaultSlideGradients(),
     });
     setActiveTab('intro');
     showToast('تنظیمات به حالت پیش‌فرض بازنشانی شد');

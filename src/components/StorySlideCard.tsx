@@ -15,6 +15,7 @@ import {
 } from '../utils/persian';
 import { EmeraldGem } from './EmeraldGem';
 import { SlideStickersOverlay } from './DecorativeStickers';
+import { buildCssGradient } from '../utils/colorExtractor';
 
 interface StorySlideCardProps {
   slideNumber: 1 | 2 | 3;
@@ -173,14 +174,12 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
       dir="rtl"
       className="relative aspect-[9/16] w-full overflow-hidden select-none transition-colors duration-200"
       style={{
-        background: visibility.background
-          ? `linear-gradient(155deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%)`
-          : '#FFFFFF',
+        background: visibility.background ? buildCssGradient(theme) : '#FFFFFF',
         color: theme.textPrimary,
       }}
     >
       {/* Subtle tonal glow */}
-      {visibility.background && (
+      {visibility.background && theme.softGlow && (
         <div
           className="pointer-events-none absolute -top-12 -right-12 h-56 w-56 rounded-full"
           style={{

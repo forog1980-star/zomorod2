@@ -13,6 +13,22 @@ export type VisualStyle = 'editorial' | 'bold' | 'minimal';
 
 export type BrandPosition = 'top' | 'bottom';
 
+export type GradientType = 'linear' | 'radial';
+
+export interface SlideGradientConfig {
+  enabled: boolean;
+  type: GradientType;
+  angle: number; // 0..360 deg
+  startColor: string;
+  midColor: string;
+  useMidColor: boolean;
+  endColor: string;
+  midpoint: number; // 15..85 (%)
+  softGlow: boolean;
+}
+
+export type SlideGradientMap = Record<1 | 2 | 3, SlideGradientConfig>;
+
 export type StickerKind =
   | 'emerald-stone'
   | 'croissant'
@@ -77,6 +93,7 @@ export interface StoryProduct {
   showEmeraldGem: boolean;
   brandPosition: BrandPosition;
   stickers: DecorativeStickerItem[];
+  slideGradients: SlideGradientMap;
   colorMood: ColorMood;
   visualStyle: VisualStyle;
   autoColorMatch: boolean;
@@ -92,7 +109,12 @@ export interface ExtractedPalette {
 
 export interface ComputedSlideTheme {
   bgStart: string;
+  bgMid?: string;
   bgEnd: string;
+  gradientType: GradientType;
+  gradientAngle: number;
+  gradientMidpoint: number;
+  softGlow: boolean;
   surface: string;
   surfaceStrong: string;
   border: string;
@@ -124,6 +146,7 @@ export interface CategoryPreset {
     | 'showEmeraldGem'
     | 'brandPosition'
     | 'stickers'
+    | 'slideGradients'
   >;
 }
 

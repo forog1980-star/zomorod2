@@ -27,7 +27,7 @@ import {
   StoryProduct,
 } from '../types/story';
 import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
-import { getSlideTheme } from '../utils/colorExtractor';
+import { getSlideTheme, mixHexColors } from '../utils/colorExtractor';
 import { downloadSlidePng, imageUrlToDataUrl } from '../utils/canvasExporter';
 import { StorySlideCard } from './StorySlideCard';
 import { StickerGraphic } from './DecorativeStickers';
@@ -162,8 +162,30 @@ function buildEmbeddedPhotoLayeredFile(
     </g>`
     : '';
 
+  const midStopPct = Math.max(15, Math.min(85, Math.round(theme.gradientMidpoint)));
+  const midHex = theme.bgMid ?? mixHexColors(theme.bgStart, theme.bgEnd, 0.5);
+  let bgGradDef = '';
+  if (theme.gradientType === 'radial') {
+    bgGradDef = `<radialGradient id="storyBgGrad" cx="50%" cy="34%" r="74%">
+        <stop offset="0%" stop-color="${theme.bgStart}" />
+        <stop offset="${midStopPct}%" stop-color="${midHex}" />
+        <stop offset="100%" stop-color="${theme.bgEnd}" />
+      </radialGradient>`;
+  } else {
+    const rad = ((theme.gradientAngle - 90) * Math.PI) / 180;
+    const x1 = Math.round(50 - Math.cos(rad) * 50);
+    const y1 = Math.round(50 - Math.sin(rad) * 50);
+    const x2 = Math.round(50 + Math.cos(rad) * 50);
+    const y2 = Math.round(50 + Math.sin(rad) * 50);
+    bgGradDef = `<linearGradient id="storyBgGrad" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%">
+        <stop offset="0%" stop-color="${theme.bgStart}" />
+        <stop offset="${midStopPct}%" stop-color="${midHex}" />
+        <stop offset="100%" stop-color="${theme.bgEnd}" />
+      </linearGradient>`;
+  }
+
   const bgLayer = visibility.background
-    ? `<g id="layer-background" data-name="پس‌زمینه رنگی"><rect x="0" y="0" width="1080" height="1920" fill="${theme.bgStart}" /></g>`
+    ? `<g id="layer-background" data-name="پس‌زمینه گرادینت"><rect x="0" y="0" width="1080" height="1920" fill="url(#storyBgGrad)" /></g>`
     : `<g id="layer-background" data-name="پس‌زمینه ساده"><rect x="0" y="0" width="1080" height="1920" fill="#FFFFFF" /></g>`;
 
   const frameLayer = visibility.frame
@@ -254,6 +276,7 @@ function buildEmbeddedPhotoLayeredFile(
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
     <defs>
+      ${bgGradDef}
       <clipPath id="photoClip">
         <rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.w}" height="${photoBox.h}" rx="${photoBox.r}" />
       </clipPath>

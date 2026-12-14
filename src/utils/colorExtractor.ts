@@ -3,7 +3,58 @@ import {
   ComputedSlideTheme,
   ComputedStoryPalette,
   ExtractedPalette,
+  SlideGradientConfig,
+  SlideGradientMap,
 } from '../types/story';
+
+export const DEFAULT_SLIDE_GRADIENT: SlideGradientConfig = {
+  enabled: false,
+  type: 'linear',
+  angle: 155,
+  startColor: '#6E4C2D',
+  midColor: '#9C6B3B',
+  useMidColor: false,
+  endColor: '#3E2A1A',
+  midpoint: 50,
+  softGlow: true,
+};
+
+export function createDefaultSlideGradients(): SlideGradientMap {
+  return {
+    1: { ...DEFAULT_SLIDE_GRADIENT },
+    2: { ...DEFAULT_SLIDE_GRADIENT },
+    3: { ...DEFAULT_SLIDE_GRADIENT },
+  };
+}
+
+export function mixHexColors(hexA: string, hexB: string, ratio = 0.5): string {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  const t = Math.max(0, Math.min(1, ratio));
+  return rgbToHex({
+    r: a.r + (b.r - a.r) * t,
+    g: a.g + (b.g - a.g) * t,
+    b: a.b + (b.b - a.b) * t,
+  });
+}
+
+export function buildCssGradient(theme: ComputedSlideTheme): string {
+  const midPct = Math.max(15, Math.min(85, Math.round(theme.gradientMidpoint)));
+  if (theme.gradientType === 'radial') {
+    if (theme.bgMid) {
+      return `radial-gradient(circle at 50% 34%, ${theme.bgStart} 0%, ${theme.bgMid} ${midPct}%, ${theme.bgEnd} 100%)`;
+    }
+    const blendedMid = mixHexColors(theme.bgStart, theme.bgEnd, 0.5);
+    return `radial-gradient(circle at 50% 34%, ${theme.bgStart} 0%, ${blendedMid} ${midPct}%, ${theme.bgEnd} 100%)`;
+  }
+
+  const angle = Math.round(theme.gradientAngle);
+  if (theme.bgMid) {
+    return `linear-gradient(${angle}deg, ${theme.bgStart} 0%, ${theme.bgMid} ${midPct}%, ${theme.bgEnd} 100%)`;
+  }
+  const blendedMid = mixHexColors(theme.bgStart, theme.bgEnd, 0.5);
+  return `linear-gradient(${angle}deg, ${theme.bgStart} 0%, ${blendedMid} ${midPct}%, ${theme.bgEnd} 100%)`;
+}
 
 interface RGB {
   r: number;
@@ -284,6 +335,10 @@ function makeRichProductTheme(primaryHsl: HSL, secondaryHsl: HSL): ComputedSlide
   return {
     bgStart,
     bgEnd,
+    gradientType: 'linear',
+    gradientAngle: 155,
+    gradientMidpoint: 50,
+    softGlow: true,
     surface: 'rgba(255, 255, 255, 0.11)',
     surfaceStrong: 'rgba(255, 255, 255, 0.16)',
     border: 'rgba(255, 255, 255, 0.24)',
@@ -317,6 +372,10 @@ function makeCrispWhiteContrastTheme(primaryHsl: HSL): ComputedSlideTheme {
   return {
     bgStart: '#FFFFFF',
     bgEnd: '#FAF9F6',
+    gradientType: 'linear',
+    gradientAngle: 155,
+    gradientMidpoint: 50,
+    softGlow: true,
     surface: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.055)`,
     surfaceStrong: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.08)`,
     border: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.18)`,
@@ -361,6 +420,10 @@ function makeSoftTintTheme(primaryHsl: HSL, secondaryHsl: HSL): ComputedSlideThe
   return {
     bgStart,
     bgEnd,
+    gradientType: 'linear',
+    gradientAngle: 155,
+    gradientMidpoint: 50,
+    softGlow: true,
     surface: 'rgba(255, 255, 255, 0.72)',
     surfaceStrong: 'rgba(255, 255, 255, 0.92)',
     border: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.16)`,
@@ -393,6 +456,10 @@ function makeDeepEspressoTheme(primaryHsl: HSL): ComputedSlideTheme {
   return {
     bgStart,
     bgEnd,
+    gradientType: 'linear',
+    gradientAngle: 155,
+    gradientMidpoint: 50,
+    softGlow: true,
     surface: 'rgba(255, 255, 255, 0.08)',
     surfaceStrong: 'rgba(255, 255, 255, 0.13)',
     border: 'rgba(255, 255, 255, 0.18)',
@@ -405,39 +472,132 @@ function makeDeepEspressoTheme(primaryHsl: HSL): ComputedSlideTheme {
   };
 }
 
+function perceptualLuminance(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function applyCustomGradientOverride(
+  baseTheme: ComputedSlideTheme,
+  custom?: SlideGradientConfig
+): ComputedSlideTheme {
+  if (!custom || !custom.enabled) {
+    return baseTheme;
+  }
+
+  const samples = [custom.startColor, custom.endColor];
+  if (custom.useMidColor && custom.midColor) {
+    samples.push(custom.midColor);
+  }
+  const avgLum =
+    samples.reduce((sum, hex) => sum + perceptualLuminance(hex), 0) /
+    samples.length;
+  const isDark = avgLum < 142;
+
+  const startHsl = rgbToHsl(hexToRgb(custom.startColor));
+
+  if (isDark) {
+    const accent = hslToHex({
+      h: startHsl.h,
+      s: Math.max(28, Math.min(68, startHsl.s)),
+      l: 86,
+    });
+    return {
+      bgStart: custom.startColor,
+      bgMid: custom.useMidColor ? custom.midColor : undefined,
+      bgEnd: custom.endColor,
+      gradientType: custom.type,
+      gradientAngle: custom.angle,
+      gradientMidpoint: custom.midpoint,
+      softGlow: custom.softGlow,
+      surface: 'rgba(255, 255, 255, 0.11)',
+      surfaceStrong: 'rgba(255, 255, 255, 0.16)',
+      border: 'rgba(255, 255, 255, 0.24)',
+      frameBorder: 'rgba(255, 255, 255, 0.68)',
+      textPrimary: '#FFFFFF',
+      textSecondary: 'rgba(255, 255, 255, 0.84)',
+      accent,
+      accentText: hslToHex({ h: startHsl.h, s: 26, l: 13 }),
+      isDark: true,
+    };
+  }
+
+  const deepInk = hslToHex({
+    h: startHsl.h,
+    s: Math.max(18, Math.min(46, startHsl.s * 0.65)),
+    l: 16,
+  });
+  const mutedInk = hslToHex({
+    h: startHsl.h,
+    s: Math.max(12, Math.min(34, startHsl.s * 0.48)),
+    l: 38,
+  });
+  const accent = hslToHex({
+    h: startHsl.h,
+    s: Math.max(28, Math.min(66, startHsl.s * 0.9)),
+    l: 26,
+  });
+  const accentRgb = hexToRgb(accent);
+
+  return {
+    bgStart: custom.startColor,
+    bgMid: custom.useMidColor ? custom.midColor : undefined,
+    bgEnd: custom.endColor,
+    gradientType: custom.type,
+    gradientAngle: custom.angle,
+    gradientMidpoint: custom.midpoint,
+    softGlow: custom.softGlow,
+    surface: 'rgba(255, 255, 255, 0.66)',
+    surfaceStrong: 'rgba(255, 255, 255, 0.86)',
+    border: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.18)`,
+    frameBorder: 'rgba(255, 255, 255, 0.86)',
+    textPrimary: deepInk,
+    textSecondary: mutedInk,
+    accent,
+    accentText: '#FFFFFF',
+    isDark: false,
+  };
+}
+
 /**
  * Generates 3 distinct yet harmoniously product-matched slide themes so Slides 1, 2, and 3
- * have intentional visual rhythm and contrast (e.g., Rich Product Color → Crisp White Price → Soft Tint CTA).
+ * have intentional visual rhythm and contrast, optionally overridden by per-slide advanced gradients.
  */
 export function buildStoryPalette(
   primaryHex: string,
   secondaryHex: string,
-  mood: ColorMood
+  mood: ColorMood,
+  slideGradients?: SlideGradientMap
 ): ComputedStoryPalette {
   const primaryHsl = rgbToHsl(hexToRgb(primaryHex));
   const secondaryHsl = rgbToHsl(hexToRgb(secondaryHex || primaryHex));
 
+  let base: ComputedStoryPalette;
+
   if (mood === 'contrast') {
-    return {
+    base = {
       slide1: makeRichProductTheme(primaryHsl, secondaryHsl),
       slide2: makeCrispWhiteContrastTheme(primaryHsl),
       slide3: makeSoftTintTheme(primaryHsl, secondaryHsl),
     };
-  }
-
-  if (mood === 'soft') {
-    return {
+  } else if (mood === 'soft') {
+    base = {
       slide1: makeSoftTintTheme(primaryHsl, secondaryHsl),
       slide2: makeRichProductTheme(primaryHsl, secondaryHsl),
       slide3: makeCrispWhiteContrastTheme(primaryHsl),
     };
+  } else {
+    base = {
+      slide1: makeDeepEspressoTheme(primaryHsl),
+      slide2: makeCrispWhiteContrastTheme(primaryHsl),
+      slide3: makeRichProductTheme(primaryHsl, secondaryHsl),
+    };
   }
 
-  // 'deep' mood: deep dark slide 1, crisp white contrast slide 2, rich warm tone slide 3
   return {
-    slide1: makeDeepEspressoTheme(primaryHsl),
-    slide2: makeCrispWhiteContrastTheme(primaryHsl),
-    slide3: makeRichProductTheme(primaryHsl, secondaryHsl),
+    slide1: applyCustomGradientOverride(base.slide1, slideGradients?.[1]),
+    slide2: applyCustomGradientOverride(base.slide2, slideGradients?.[2]),
+    slide3: applyCustomGradientOverride(base.slide3, slideGradients?.[3]),
   };
 }
 

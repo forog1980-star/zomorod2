@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   ArrowRight,
   Check,
   Download,
@@ -7,6 +8,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Sliders,
   Upload,
   X,
 } from 'lucide-react';
@@ -15,13 +17,20 @@ import {
   ComputedStoryPalette,
   DecorativeStickerItem,
   ExtractedPalette,
+  GradientType,
+  SlideGradientConfig,
   SlideImageTransform,
   StickerKind,
   StickerSlideScope,
   StoryProduct,
 } from '../types/story';
 import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
-import { getSlideTheme } from '../utils/colorExtractor';
+import {
+  DEFAULT_SLIDE_GRADIENT,
+  buildCssGradient,
+  getSlideTheme,
+  mixHexColors,
+} from '../utils/colorExtractor';
 import { toPersianDigits } from '../utils/persian';
 import {
   STICKER_CATALOG,
@@ -31,6 +40,87 @@ import {
 import { EmeraldGem } from './EmeraldGem';
 import { StickerGraphic } from './DecorativeStickers';
 import { StorySlideCard } from './StorySlideCard';
+
+interface GradientPresetRecipe {
+  id: string;
+  label: string;
+  type: GradientType;
+  angle: number;
+  startColor: string;
+  midColor: string;
+  useMidColor: boolean;
+  endColor: string;
+  midpoint: number;
+}
+
+const GRADIENT_RECIPES: GradientPresetRecipe[] = [
+  {
+    id: 'emerald-royal',
+    label: 'زمرد سلطنتی',
+    type: 'linear',
+    angle: 145,
+    startColor: '#0F766E',
+    midColor: '#065F46',
+    useMidColor: true,
+    endColor: '#022C22',
+    midpoint: 52,
+  },
+  {
+    id: 'espresso-caramel',
+    label: 'اسپرسو و کارامل',
+    type: 'linear',
+    angle: 160,
+    startColor: '#8B552B',
+    midColor: '#563018',
+    useMidColor: true,
+    endColor: '#261309',
+    midpoint: 48,
+  },
+  {
+    id: 'vanilla-gold',
+    label: 'کرم وانیلی',
+    type: 'linear',
+    angle: 150,
+    startColor: '#FFFDF7',
+    midColor: '#F3E5CE',
+    useMidColor: true,
+    endColor: '#DFC59B',
+    midpoint: 55,
+  },
+  {
+    id: 'matcha-pistachio',
+    label: 'ماچا و پسته',
+    type: 'linear',
+    angle: 135,
+    startColor: '#6E8F52',
+    midColor: '#486834',
+    useMidColor: true,
+    endColor: '#233819',
+    midpoint: 50,
+  },
+  {
+    id: 'berry-velvet',
+    label: 'تمشک مخملی',
+    type: 'radial',
+    angle: 155,
+    startColor: '#A84B64',
+    midColor: '#72293E',
+    useMidColor: true,
+    endColor: '#3A111D',
+    midpoint: 50,
+  },
+  {
+    id: 'pearl-white',
+    label: 'سفید مرواریدی',
+    type: 'linear',
+    angle: 180,
+    startColor: '#FFFFFF',
+    midColor: '#F7F4EE',
+    useMidColor: false,
+    endColor: '#EAE3D6',
+    midpoint: 55,
+  },
+];
 
 interface ImageSettingsViewProps {
   product: StoryProduct;
@@ -60,6 +150,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [framingSlide, setFramingSlide] = useState<1 | 2 | 3>(1);
+  const [gradientSlide, setGradientSlide] = useState<1 | 2 | 3>(1);
   const [previewMode, setPreviewMode] = useState<1 | 2 | 3 | 'all'>(1);
   const [selectedStickerKind, setSelectedStickerKind] =
     useState<StickerKind>('emerald-stone');
@@ -181,6 +272,119 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
     if (previewMode !== 'all') {
       setPreviewMode(slideNum);
     }
+  };
+
+  const handleSelectGradientSlide = (slideNum: 1 | 2 | 3) => {
+    setGradientSlide(slideNum);
+    if (previewMode !== 'all') {
+      setPreviewMode(slideNum);
+    }
+  };
+
+  const currentSlideTheme = getSlideTheme(palette, gradientSlide);
+  const currentGradient: SlideGradientConfig =
+    product.slideGradients?.[gradientSlide] ?? DEFAULT_SLIDE_GRADIENT;
+
+  const updateSlideGradient = (
+    slideNum: 1 | 2 | 3,
+    patch: Partial<SlideGradientConfig>
+  ) => {
+    onChange((prev) => {
+      const existing = prev.slideGradients?.[slideNum] ?? DEFAULT_SLIDE_GRADIENT;
+      const baseTheme = getSlideTheme(palette, slideNum);
+      const seededBase: SlideGradientConfig = existing.enabled
+        ? existing
+        : {
+            ...existing,
+            startColor: baseTheme.bgStart,
+            midColor:
+              baseTheme.bgMid ??
+              mixHexColors(baseTheme.bgStart, baseTheme.bgEnd, 0.5),
+            endColor: baseTheme.bgEnd,
+            angle: baseTheme.gradientAngle,
+            type: baseTheme.gradientType,
+            midpoint: baseTheme.gradientMidpoint,
+            softGlow: baseTheme.softGlow,
+          };
+
+      return {
+        ...prev,
+        slideGradients: {
+          1: prev.slideGradients?.[1] ?? { ...DEFAULT_SLIDE_GRADIENT },
+          2: prev.slideGradients?.[2] ?? { ...DEFAULT_SLIDE_GRADIENT },
+          3: prev.slideGradients?.[3] ?? { ...DEFAULT_SLIDE_GRADIENT },
+          [slideNum]: {
+            ...seededBase,
+            ...patch,
+          },
+        },
+      };
+    });
+  };
+
+  const applyCurrentGradientToAll = () => {
+    const activeTheme = getSlideTheme(palette, gradientSlide);
+    const snapshot: SlideGradientConfig = {
+      ...currentGradient,
+      enabled: true,
+      startColor: currentGradient.enabled
+        ? currentGradient.startColor
+        : activeTheme.bgStart,
+      midColor: currentGradient.enabled
+        ? currentGradient.midColor
+        : activeTheme.bgMid ??
+          mixHexColors(activeTheme.bgStart, activeTheme.bgEnd, 0.5),
+      endColor: currentGradient.enabled
+        ? currentGradient.endColor
+        : activeTheme.bgEnd,
+    };
+    onChange((prev) => ({
+      ...prev,
+      slideGradients: {
+        1: { ...snapshot },
+        2: { ...snapshot },
+        3: { ...snapshot },
+      },
+    }));
+  };
+
+  const resetSlideGradientToAuto = (slideNum: 1 | 2 | 3) => {
+    onChange((prev) => ({
+      ...prev,
+      slideGradients: {
+        1: prev.slideGradients?.[1] ?? { ...DEFAULT_SLIDE_GRADIENT },
+        2: prev.slideGradients?.[2] ?? { ...DEFAULT_SLIDE_GRADIENT },
+        3: prev.slideGradients?.[3] ?? { ...DEFAULT_SLIDE_GRADIENT },
+        [slideNum]: { ...DEFAULT_SLIDE_GRADIENT, enabled: false },
+      },
+    }));
+  };
+
+  const applyGradientRecipe = (recipe: GradientPresetRecipe) => {
+    updateSlideGradient(gradientSlide, {
+      enabled: true,
+      type: recipe.type,
+      angle: recipe.angle,
+      startColor: recipe.startColor,
+      midColor: recipe.midColor,
+      useMidColor: recipe.useMidColor,
+      endColor: recipe.endColor,
+      midpoint: recipe.midpoint,
+    });
+  };
+
+  const swapGradientColors = () => {
+    const start = currentGradient.enabled
+      ? currentGradient.startColor
+      : currentSlideTheme.bgStart;
+    const end = currentGradient.enabled
+      ? currentGradient.endColor
+      : currentSlideTheme.bgEnd;
+    updateSlideGradient(gradientSlide, {
+      enabled: true,
+      startColor: end,
+      endColor: start,
+    });
   };
 
   return (
@@ -889,6 +1093,410 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               </div>
             </div>
           </div>
+
+          {/* 5. Advanced Background Gradient Studio */}
+          <div className="space-y-4 border-t border-stone-200 pt-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Sliders className="h-4 w-4 text-stone-700" />
+                <div>
+                  <span className="block text-xs font-bold text-stone-900">
+                    ۵. تنظیمات پیشرفته گرادینت پس‌زمینه
+                  </span>
+                  <span className="text-[11px] text-stone-500">
+                    کنترل دقیق زاویه، نوع گرادینت و ترکیب رنگ هر اسلاید
+                  </span>
+                </div>
+              </div>
+              {currentGradient.enabled && (
+                <button
+                  type="button"
+                  onClick={() => resetSlideGradientToAuto(gradientSlide)}
+                  className="flex items-center gap-1 text-[11px] font-medium text-stone-500 transition-colors hover:text-stone-900 whitespace-nowrap"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  خودکار
+                </button>
+              )}
+            </div>
+
+            {/* Slide Selector for Gradient */}
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
+              {([1, 2, 3] as const).map((sNum) => {
+                const isCustom = Boolean(product.slideGradients?.[sNum]?.enabled);
+                return (
+                  <button
+                    key={sNum}
+                    type="button"
+                    onClick={() => handleSelectGradientSlide(sNum)}
+                    className={`h-8 rounded-md px-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                      gradientSlide === sNum
+                        ? 'bg-white text-stone-900 shadow-xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    اسلاید {toPersianDigits(sNum)}
+                    {isCustom ? ' · دستی' : ''}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Live Gradient Preview Bar + Enable Switch */}
+            <div className="overflow-hidden rounded-xl border border-stone-200">
+              <div
+                className="flex h-12 w-full items-center justify-between px-3.5 text-[11px] font-semibold transition-colors"
+                style={{
+                  background: buildCssGradient(currentSlideTheme),
+                  color: currentSlideTheme.textPrimary,
+                }}
+              >
+                <span>
+                  {currentGradient.enabled
+                    ? currentSlideTheme.gradientType === 'radial'
+                      ? 'گرادینت شعاعی سفارشی'
+                      : `گرادینت خطی · زاویه ${toPersianDigits(Math.round(currentSlideTheme.gradientAngle))}°`
+                    : 'حالت خودکار همرنگ محصول'}
+                </span>
+                <span className="tabular-fa opacity-85">
+                  اسلاید {toPersianDigits(gradientSlide)}
+                </span>
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between bg-stone-50/80 px-3.5 py-2.5">
+                <span className="text-xs font-semibold text-stone-800">
+                  فعال‌سازی گرادینت سفارشی برای اسلاید {toPersianDigits(gradientSlide)}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={currentGradient.enabled}
+                  onChange={(e) =>
+                    updateSlideGradient(gradientSlide, {
+                      enabled: e.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 cursor-pointer accent-stone-900"
+                />
+              </label>
+            </div>
+
+            {/* Curated Artisanal Gradient Presets */}
+            <div>
+              <span className="mb-2 block text-[11px] font-medium text-stone-500">
+                ترکیب‌های آماده (با یک کلیک اعمال می‌شود):
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {GRADIENT_RECIPES.map((recipe) => {
+                  const previewCss =
+                    recipe.type === 'radial'
+                      ? `radial-gradient(circle at 50% 34%, ${recipe.startColor} 0%, ${recipe.midColor} ${recipe.midpoint}%, ${recipe.endColor} 100%)`
+                      : recipe.useMidColor
+                      ? `linear-gradient(${recipe.angle}deg, ${recipe.startColor} 0%, ${recipe.midColor} ${recipe.midpoint}%, ${recipe.endColor} 100%)`
+                      : `linear-gradient(${recipe.angle}deg, ${recipe.startColor} 0%, ${recipe.endColor} 100%)`;
+
+                  return (
+                    <button
+                      key={recipe.id}
+                      type="button"
+                      onClick={() => applyGradientRecipe(recipe)}
+                      className="group flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white text-right transition-colors hover:border-stone-900"
+                    >
+                      <span
+                        className="block h-7 w-full"
+                        style={{ background: previewCss }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate px-2 py-1.5 text-[10.5px] font-semibold text-stone-800">
+                        {recipe.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Detailed Controls: Type, Angle, Color Stops, Midpoint & Glow */}
+            <div className="space-y-4 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
+              {/* Gradient Type */}
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-stone-200/70 p-0.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSlideGradient(gradientSlide, {
+                      enabled: true,
+                      type: 'linear',
+                    })
+                  }
+                  className={`h-8 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                    currentSlideTheme.gradientType === 'linear'
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  گرادینت خطی
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSlideGradient(gradientSlide, {
+                      enabled: true,
+                      type: 'radial',
+                    })
+                  }
+                  className={`h-8 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                    currentSlideTheme.gradientType === 'radial'
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  گرادینت شعاعی
+                </button>
+              </div>
+
+              {/* Angle Control (Linear Mode) */}
+              {currentSlideTheme.gradientType === 'linear' && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-stone-600">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="relative flex h-6 w-6 items-center justify-center rounded-full border border-stone-300 bg-white"
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="block h-2.5 w-[2px] origin-bottom -translate-y-1 rounded-full bg-stone-900"
+                          style={{
+                            transform: `rotate(${currentSlideTheme.gradientAngle}deg)`,
+                          }}
+                        />
+                      </span>
+                      <span>زاویه تابش گرادینت</span>
+                    </div>
+                    <span className="tabular-fa font-bold text-stone-900">
+                      {toPersianDigits(Math.round(currentSlideTheme.gradientAngle))}°
+                    </span>
+                  </div>
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={360}
+                    step={5}
+                    value={currentSlideTheme.gradientAngle}
+                    onChange={(e) =>
+                      updateSlideGradient(gradientSlide, {
+                        enabled: true,
+                        type: 'linear',
+                        angle: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                  />
+
+                  <div className="grid grid-cols-5 gap-1">
+                    {[
+                      { label: 'عمودی', deg: 180 },
+                      { label: 'مورب ↘', deg: 135 },
+                      { label: 'افقی', deg: 90 },
+                      { label: 'مورب ↙', deg: 225 },
+                      { label: 'معکوس', deg: 0 },
+                    ].map((dir) => (
+                      <button
+                        key={dir.deg}
+                        type="button"
+                        onClick={() =>
+                          updateSlideGradient(gradientSlide, {
+                            enabled: true,
+                            type: 'linear',
+                            angle: dir.deg,
+                          })
+                        }
+                        className={`h-7 rounded-md border text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                          Math.round(currentSlideTheme.gradientAngle) === dir.deg &&
+                          currentGradient.enabled
+                            ? 'border-stone-900 bg-stone-900 text-white'
+                            : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400'
+                        }`}
+                      >
+                        {dir.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Color Stops: Start, Optional Mid, End + Swap */}
+              <div className="space-y-2.5 border-t border-stone-200/80 pt-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-stone-700">
+                    ترکیب رنگ‌های گرادینت
+                  </span>
+                  <button
+                    type="button"
+                    onClick={swapGradientColors}
+                    className="flex items-center gap-1 text-[11px] font-medium text-stone-600 transition-colors hover:text-stone-900 whitespace-nowrap"
+                  >
+                    <ArrowLeftRight className="h-3 w-3" />
+                    جابه‌جایی رنگ‌ها
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-2">
+                    <input
+                      type="color"
+                      value={currentSlideTheme.bgStart}
+                      onChange={(e) =>
+                        updateSlideGradient(gradientSlide, {
+                          enabled: true,
+                          startColor: e.target.value.toUpperCase(),
+                        })
+                      }
+                      className="h-7 w-7 shrink-0 cursor-pointer rounded border border-black/15"
+                    />
+                    <div className="min-w-0">
+                      <span className="block text-[10.5px] font-semibold text-stone-800">
+                        رنگ شروع
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="block truncate font-mono text-[10px] text-stone-500"
+                      >
+                        {currentSlideTheme.bgStart}
+                      </span>
+                    </div>
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-2">
+                    <input
+                      type="color"
+                      value={currentSlideTheme.bgEnd}
+                      onChange={(e) =>
+                        updateSlideGradient(gradientSlide, {
+                          enabled: true,
+                          endColor: e.target.value.toUpperCase(),
+                        })
+                      }
+                      className="h-7 w-7 shrink-0 cursor-pointer rounded border border-black/15"
+                    />
+                    <div className="min-w-0">
+                      <span className="block text-[10.5px] font-semibold text-stone-800">
+                        رنگ پایان
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="block truncate font-mono text-[10px] text-stone-500"
+                      >
+                        {currentSlideTheme.bgEnd}
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                {/* Optional 3rd Middle Color Stop */}
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2">
+                  <span className="text-[11px] font-semibold text-stone-800">
+                    افزودن رنگ میانی (ترکیب سه‌رنگه)
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(currentGradient.enabled && currentGradient.useMidColor)}
+                    onChange={(e) =>
+                      updateSlideGradient(gradientSlide, {
+                        enabled: true,
+                        useMidColor: e.target.checked,
+                        midColor:
+                          currentGradient.midColor ||
+                          mixHexColors(
+                            currentSlideTheme.bgStart,
+                            currentSlideTheme.bgEnd,
+                            0.5
+                          ),
+                      })
+                    }
+                    className="h-4 w-4 cursor-pointer accent-stone-900"
+                  />
+                </label>
+
+                {currentGradient.enabled && currentGradient.useMidColor && (
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-stone-200 bg-white px-2.5 py-2">
+                    <input
+                      type="color"
+                      value={currentGradient.midColor}
+                      onChange={(e) =>
+                        updateSlideGradient(gradientSlide, {
+                          enabled: true,
+                          useMidColor: true,
+                          midColor: e.target.value.toUpperCase(),
+                        })
+                      }
+                      className="h-7 w-7 shrink-0 cursor-pointer rounded border border-black/15"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-[11px] font-semibold text-stone-800">
+                        رنگ میانی
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="block font-mono text-[10px] text-stone-500"
+                      >
+                        {currentGradient.midColor}
+                      </span>
+                    </div>
+                  </label>
+                )}
+
+                {/* Midpoint / Blend Balance Slider */}
+                <div className="pt-1">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                    <span>نقطه ترکیب رنگ‌ها</span>
+                    <span className="tabular-fa font-semibold text-stone-900">
+                      {toPersianDigits(Math.round(currentSlideTheme.gradientMidpoint))}٪
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={15}
+                    max={85}
+                    step={1}
+                    value={currentSlideTheme.gradientMidpoint}
+                    onChange={(e) =>
+                      updateSlideGradient(gradientSlide, {
+                        enabled: true,
+                        midpoint: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                  />
+                </div>
+
+                {/* Soft Studio Ambient Glow Toggle */}
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2">
+                  <span className="text-[11px] font-semibold text-stone-800">
+                    درخشش نرم نوری در گوشه پس‌زمینه
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={currentSlideTheme.softGlow}
+                    onChange={(e) =>
+                      updateSlideGradient(gradientSlide, {
+                        enabled: true,
+                        softGlow: e.target.checked,
+                      })
+                    }
+                    className="h-4 w-4 cursor-pointer accent-stone-900"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={applyCurrentGradientToAll}
+                  className="h-9 w-full rounded-lg border border-stone-300 bg-white text-xs font-semibold text-stone-800 transition-colors hover:border-stone-900 hover:bg-stone-50 whitespace-nowrap"
+                >
+                  اعمال این گرادینت روی هر ۳ اسلاید
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -918,7 +1526,10 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 type="button"
                 onClick={() => {
                   setPreviewMode(opt.id);
-                  if (opt.id !== 'all') setFramingSlide(opt.id);
+                  if (opt.id !== 'all') {
+                    setFramingSlide(opt.id);
+                    setGradientSlide(opt.id);
+                  }
                 }}
                 className={`h-8 rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
                   previewMode === opt.id

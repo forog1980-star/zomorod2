@@ -7,6 +7,22 @@ import {
   SlideImageTransform,
   SlideTransformMap,
 } from '../types/story';
+import breadSourdoughImg from '../assets/images/bread_sourdough_artisan_1797245896991.jpg';
+import cakePistachioImg from '../assets/images/cake_pistachio_raspberry_1797245899057.jpg';
+import drinkHotLatteImg from '../assets/images/drink_hot_latte_art_1797245898529.jpg';
+import drinkIcedMatchaImg from '../assets/images/drink_iced_matcha_latte_1797245898630.jpg';
+
+const LEGACY_PRESET_IMAGE_MAP: Record<string, string> = {
+  '/src/assets/images/bread_sourdough_artisan_1797245896991.jpg': breadSourdoughImg,
+  '/src/assets/images/cake_pistachio_raspberry_1797245899057.jpg': cakePistachioImg,
+  '/src/assets/images/drink_hot_latte_art_1797245898529.jpg': drinkHotLatteImg,
+  '/src/assets/images/drink_iced_matcha_latte_1797245898630.jpg': drinkIcedMatchaImg,
+};
+
+export function resolvePresetImageUrl(url?: string): string {
+  if (!url) return breadSourdoughImg;
+  return LEGACY_PRESET_IMAGE_MAP[url] ?? url;
+}
 
 export const DEFAULT_SLIDE_TRANSFORM: SlideImageTransform = {
   zoom: 1,
@@ -98,7 +114,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       name: 'نان ساوردو روستایی و کروسان کره',
       subtitle: '',
       freshnessNote: '',
-      imageUrl: '/src/assets/images/bread_sourdough_artisan_1797245896991.jpg',
+      imageUrl: breadSourdoughImg,
       slideTransforms: createDefaultSlideTransforms(),
       price: '165000',
       originalPrice: '190000',
@@ -131,7 +147,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       name: 'کیک لایه‌ای پسته و تمشک تازه',
       subtitle: '',
       freshnessNote: '',
-      imageUrl: '/src/assets/images/cake_pistachio_raspberry_1797245899057.jpg',
+      imageUrl: cakePistachioImg,
       slideTransforms: createDefaultSlideTransforms(),
       price: '215000',
       originalPrice: '245000',
@@ -164,7 +180,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       name: 'لاته کارامل نمکی اختصاصی',
       subtitle: '',
       freshnessNote: '',
-      imageUrl: '/src/assets/images/drink_hot_latte_art_1797245898529.jpg',
+      imageUrl: drinkHotLatteImg,
       slideTransforms: createDefaultSlideTransforms(),
       price: '145000',
       originalPrice: '165000',
@@ -197,7 +213,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       name: 'آیس ماچا لاته تشریفاتی',
       subtitle: '',
       freshnessNote: '',
-      imageUrl: '/src/assets/images/drink_iced_matcha_latte_1797245898630.jpg',
+      imageUrl: drinkIcedMatchaImg,
       slideTransforms: createDefaultSlideTransforms(),
       price: '175000',
       originalPrice: '',
