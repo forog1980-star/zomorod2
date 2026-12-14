@@ -6,6 +6,7 @@ import {
   ProductSpec,
   SlideImageTransform,
   SlideTransformMap,
+  StoryProduct,
 } from '../types/story';
 import breadSourdoughImg from '../assets/images/bread_sourdough_artisan_1797245896991.jpg';
 import cakePistachioImg from '../assets/images/cake_pistachio_raspberry_1797245899057.jpg';
@@ -24,6 +25,14 @@ export function resolvePresetImageUrl(url?: string): string {
   return LEGACY_PRESET_IMAGE_MAP[url] ?? url;
 }
 
+export function getSlideImageUrl(
+  product: Pick<StoryProduct, 'imageUrl' | 'slideImages'>,
+  slideNumber: 1 | 2 | 3
+): string {
+  const custom = product.slideImages?.[slideNumber];
+  return custom && custom.trim() ? custom : product.imageUrl;
+}
+
 export const DEFAULT_SLIDE_TRANSFORM: SlideImageTransform = {
   zoom: 1,
   offsetX: 0,
@@ -31,7 +40,26 @@ export const DEFAULT_SLIDE_TRANSFORM: SlideImageTransform = {
   brightness: 100,
   contrast: 100,
   radius: 14,
+  saturation: 100,
+  warmth: 0,
+  vignette: 0,
+  lightIntensity: 0,
+  lightAngle: 'top-right',
+  lightColor: '#FFF4DC',
+  shadowBlur: 0,
+  shadowOpacity: 32,
+  shadowColor: '#1A120B',
+  shadowOffsetY: 12,
 };
+
+export function resolveSlideTransform(
+  t?: Partial<SlideImageTransform>
+): SlideImageTransform {
+  return {
+    ...DEFAULT_SLIDE_TRANSFORM,
+    ...(t ?? {}),
+  };
+}
 
 export function createDefaultSlideTransforms(): SlideTransformMap {
   return {
@@ -40,6 +68,84 @@ export function createDefaultSlideTransforms(): SlideTransformMap {
     3: { ...DEFAULT_SLIDE_TRANSFORM },
   };
 }
+
+export interface PhotoLightingPreset {
+  id: string;
+  label: string;
+  patch: Partial<SlideImageTransform>;
+}
+
+export const PHOTO_LIGHTING_PRESETS: PhotoLightingPreset[] = [
+  {
+    id: 'natural',
+    label: 'طبیعی',
+    patch: {
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      warmth: 0,
+      vignette: 0,
+      lightIntensity: 0,
+      shadowBlur: 0,
+      shadowOpacity: 30,
+      shadowOffsetY: 10,
+    },
+  },
+  {
+    id: 'golden-bakery',
+    label: 'نور طلایی نانوایی',
+    patch: {
+      brightness: 105,
+      contrast: 106,
+      saturation: 116,
+      warmth: 22,
+      vignette: 18,
+      lightIntensity: 32,
+      lightAngle: 'top-right',
+      lightColor: '#FFE8B6',
+      shadowBlur: 18,
+      shadowOpacity: 36,
+      shadowColor: '#3B2314',
+      shadowOffsetY: 12,
+    },
+  },
+  {
+    id: 'dramatic-cafe',
+    label: 'کافه دراماتیک',
+    patch: {
+      brightness: 95,
+      contrast: 118,
+      saturation: 108,
+      warmth: 10,
+      vignette: 42,
+      lightIntensity: 38,
+      lightAngle: 'top-center',
+      lightColor: '#FFF3DA',
+      shadowBlur: 26,
+      shadowOpacity: 52,
+      shadowColor: '#120C08',
+      shadowOffsetY: 16,
+    },
+  },
+  {
+    id: 'bright-editorial',
+    label: 'روشن ویترینی',
+    patch: {
+      brightness: 110,
+      contrast: 104,
+      saturation: 112,
+      warmth: -8,
+      vignette: 8,
+      lightIntensity: 28,
+      lightAngle: 'top-left',
+      lightColor: '#FFFFFF',
+      shadowBlur: 22,
+      shadowOpacity: 28,
+      shadowColor: '#174C3C',
+      shadowOffsetY: 14,
+    },
+  },
+];
 
 export const DEFAULT_CATEGORIES: CustomCategory[] = [
   { id: 'bread', label: 'نان و کروسان', isCustom: false },

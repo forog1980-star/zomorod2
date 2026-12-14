@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Sliders,
+  Sun,
   Upload,
   X,
 } from 'lucide-react';
@@ -17,14 +18,21 @@ import {
   ComputedStoryPalette,
   DecorativeStickerItem,
   ExtractedPalette,
+  GlowPosition,
   GradientType,
+  LightDirection,
   SlideGradientConfig,
   SlideImageTransform,
   StickerKind,
   StickerSlideScope,
   StoryProduct,
 } from '../types/story';
-import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
+import {
+  DEFAULT_SLIDE_TRANSFORM,
+  PHOTO_LIGHTING_PRESETS,
+  getSlideImageUrl,
+  resolveSlideTransform,
+} from '../data/presets';
 import {
   DEFAULT_SLIDE_GRADIENT,
   buildCssGradient,
@@ -128,12 +136,36 @@ interface ImageSettingsViewProps {
   palette: ComputedStoryPalette;
   extractedPalette: ExtractedPalette;
   isExtractingColor: boolean;
-  onImageFileSelected: (file: File) => void;
+  onImageFileSelected: (file: File, targetSlide?: 'all' | 1 | 2 | 3) => void;
+  onClearSlideImage: (slideNum: 1 | 2 | 3) => void;
+  onSyncSlideImageToAll: (slideNum: 1 | 2 | 3) => void;
   onReExtractColor: () => void;
   onBackToStory: () => void;
   onDownloadSlide: (slideNum: 1 | 2 | 3) => void;
   downloadingTarget: null | 'all' | 1 | 2 | 3;
 }
+
+const STUDIO_LIGHT_SWATCHES = [
+  { label: 'گرم آفتابی', hex: '#FFF4DC' },
+  { label: 'سفید خالص', hex: '#FFFFFF' },
+  { label: 'طلایی کهربایی', hex: '#FFD28A' },
+  { label: 'زمردی لطیف', hex: '#A7F3D0' },
+];
+
+const LIGHT_DIRECTIONS: Array<{ id: LightDirection; label: string }> = [
+  { id: 'top-right', label: 'بالا راست' },
+  { id: 'top-center', label: 'بالا وسط' },
+  { id: 'top-left', label: 'بالا چپ' },
+  { id: 'center', label: 'مرکز' },
+  { id: 'bottom', label: 'پایین' },
+];
+
+const GLOW_POSITIONS: Array<{ id: GlowPosition; label: string }> = [
+  { id: 'top-right', label: 'بالا راست' },
+  { id: 'top-left', label: 'بالا چپ' },
+  { id: 'center', label: 'مرکز' },
+  { id: 'bottom', label: 'پایین' },
+];
 
 export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   product,
@@ -142,12 +174,15 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   extractedPalette,
   isExtractingColor,
   onImageFileSelected,
+  onClearSlideImage,
+  onSyncSlideImageToAll,
   onReExtractColor,
   onBackToStory,
   onDownloadSlide,
   downloadingTarget,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadTargetRef = useRef<'all' | 1 | 2 | 3>('all');
   const [isDragging, setIsDragging] = useState(false);
   const [framingSlide, setFramingSlide] = useState<1 | 2 | 3>(1);
   const [gradientSlide, setGradientSlide] = useState<1 | 2 | 3>(1);
@@ -171,9 +206,35 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
       slideTransforms: {
         ...prev.slideTransforms,
         [slideNum]: {
-          ...(prev.slideTransforms?.[slideNum] ?? DEFAULT_SLIDE_TRANSFORM),
+          ...resolveSlideTransform(prev.slideTransforms?.[slideNum]),
           ...patch,
         },
+      },
+    }));
+  };
+
+  const applyLightingToAllSlides = () => {
+    const src = resolveSlideTransform(product.slideTransforms?.[framingSlide]);
+    const lightingPatch: Partial<SlideImageTransform> = {
+      brightness: src.brightness,
+      contrast: src.contrast,
+      saturation: src.saturation,
+      warmth: src.warmth,
+      vignette: src.vignette,
+      lightIntensity: src.lightIntensity,
+      lightAngle: src.lightAngle,
+      lightColor: src.lightColor,
+      shadowBlur: src.shadowBlur,
+      shadowOpacity: src.shadowOpacity,
+      shadowColor: src.shadowColor,
+      shadowOffsetY: src.shadowOffsetY,
+    };
+    onChange((prev) => ({
+      ...prev,
+      slideTransforms: {
+        1: { ...resolveSlideTransform(prev.slideTransforms?.[1]), ...lightingPatch },
+        2: { ...resolveSlideTransform(prev.slideTransforms?.[2]), ...lightingPatch },
+        3: { ...resolveSlideTransform(prev.slideTransforms?.[3]), ...lightingPatch },
       },
     }));
   };
@@ -182,10 +243,15 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
     updateSlideTransform(slideNum, { ...DEFAULT_SLIDE_TRANSFORM });
   };
 
+  const triggerUploadFor = (target: 'all' | 1 | 2 | 3) => {
+    uploadTargetRef.current = target;
+    fileInputRef.current?.click();
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type.startsWith('image/')) {
-      onImageFileSelected(file);
+      onImageFileSelected(file, uploadTargetRef.current);
     }
     e.target.value = '';
   };
@@ -195,7 +261,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file && file.type.startsWith('image/')) {
-      onImageFileSelected(file);
+      onImageFileSelected(file, framingSlide);
     }
   };
 
@@ -258,8 +324,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
     stickers.find((s) => s.enabled) ??
     null;
 
-  const currentTransform =
-    product.slideTransforms?.[framingSlide] ?? DEFAULT_SLIDE_TRANSFORM;
+  const currentTransform = resolveSlideTransform(
+    product.slideTransforms?.[framingSlide]
+  );
 
   const moods: Array<{ id: ColorMood; label: string }> = [
     { id: 'contrast', label: 'متنوع و متضاد' },
@@ -305,6 +372,10 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             type: baseTheme.gradientType,
             midpoint: baseTheme.gradientMidpoint,
             softGlow: baseTheme.softGlow,
+            glowColor: baseTheme.glowColor,
+            glowIntensity: baseTheme.glowIntensity,
+            glowPosition: baseTheme.glowPosition,
+            bgVignette: baseTheme.bgVignette,
           };
 
       return {
@@ -411,15 +482,19 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
         </div>
 
         <div className="space-y-7 pb-6">
-          {/* 1. Image Upload & Per-Slide Independent Framing */}
+          {/* 1. 3-Slide Independent Photos & Framing */}
           <div>
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between gap-2">
               <label className="text-xs font-bold text-[#49382F]">
-                ۱. بارگذاری عکس و تنظیم مستقل اسلاید ۱، ۲ و ۳
+                ۱. عکس‌های اسلاید ۱، ۲ و ۳ (تا ۳ تصویر مجزا)
               </label>
-              <span className="text-[11px] text-[#897B6D]">
-                رنگ‌ها خودکار استخراج می‌شوند
-              </span>
+              <button
+                type="button"
+                onClick={() => triggerUploadFor('all')}
+                className="text-[11px] font-semibold text-[#174C3C] transition-colors hover:text-[#113B2E] whitespace-nowrap"
+              >
+                بارگذاری یک عکس برای همه
+              </button>
             </div>
 
             <input
@@ -430,8 +505,94 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               className="hidden"
             />
 
+            {/* 3 Independent Slide Photo Slots */}
+            <div className="grid grid-cols-3 gap-2">
+              {([1, 2, 3] as const).map((sNum) => {
+                const imgSrc = getSlideImageUrl(product, sNum);
+                const img1 = getSlideImageUrl(product, 1);
+                const img2 = getSlideImageUrl(product, 2);
+                const img3 = getSlideImageUrl(product, 3);
+                const allSame = img1 === img2 && img2 === img3;
+                const differsFromSlide1 = sNum !== 1 && imgSrc !== img1;
+                const isSelected = framingSlide === sNum;
+                return (
+                  <div
+                    key={sNum}
+                    className={`flex flex-col overflow-hidden rounded-xl border bg-white transition-colors ${
+                      isSelected
+                        ? 'border-[#174C3C] ring-1 ring-[#174C3C]/35'
+                        : 'border-[#E5D8C7]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSelectFramingSlide(sNum)}
+                      className="relative aspect-[4/3] w-full overflow-hidden bg-[#E3D5C3]"
+                    >
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={`تصویر اسلاید ${toPersianDigits(sNum)}`}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[#897B6D]">
+                          <Upload className="h-4 w-4" />
+                        </div>
+                      )}
+                      <span className="absolute top-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        اسلاید {toPersianDigits(sNum)}
+                      </span>
+                    </button>
+
+                    <div className="flex flex-col gap-1 p-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleSelectFramingSlide(sNum);
+                          triggerUploadFor(sNum);
+                        }}
+                        className="flex h-7 w-full items-center justify-center gap-1 rounded-md bg-[#174C3C] text-[10.5px] font-semibold text-white transition-colors hover:bg-[#113B2E] whitespace-nowrap"
+                      >
+                        <Upload className="h-3 w-3 shrink-0" />
+                        انتخاب عکس
+                      </button>
+
+                      {!allSame ? (
+                        <div className="flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onSyncSlideImageToAll(sNum)}
+                            className="flex-1 truncate text-[9.5px] font-semibold text-[#174C3C] hover:underline"
+                          >
+                            اعمال روی همه
+                          </button>
+                          {differsFromSlide1 && (
+                            <button
+                              type="button"
+                              onClick={() => onClearSlideImage(sNum)}
+                              title="یکسان‌سازی با عکس اسلاید ۱"
+                              className="text-[9.5px] font-medium text-[#897B6D] hover:text-red-700"
+                            >
+                              حذف
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-center text-[9.5px] text-[#897B6D]">
+                          عکس مجزا قابل انتخاب
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Drag & Drop Quick Upload Area for Active Slide */}
             <div
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => triggerUploadFor(framingSlide)}
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
@@ -443,37 +604,24 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  fileInputRef.current?.click();
+                  triggerUploadFor(framingSlide);
                 }
               }}
-              className={`flex cursor-pointer items-center gap-3.5 rounded-xl border border-dashed p-3.5 transition-colors ${
+              className={`mt-2.5 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed px-3.5 py-2.5 transition-colors ${
                 isDragging
-                  ? 'border-[#174C3C] bg-[#E5DFD6]'
-                  : 'border-[#DDD4C8] bg-[#F7F4EF] hover:border-[#B8794B] hover:bg-[#F7F4EF]'
+                  ? 'border-[#174C3C] bg-[#DCE8DF]/60'
+                  : 'border-[#DDD4C8] bg-[#F7F4EF] hover:border-[#B8794B]'
               }`}
             >
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#E1DAD0]">
-                {product.imageUrl ? (
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name || 'پیش‌نمایش عکس'}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[#73685E]">
-                    <Upload className="h-5 w-5" />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1 text-right">
-                <p className="text-xs font-bold text-[#49382F]">
-                  بارگذاری عکس جدید از گوشی یا کامپیوتر
+              <div className="min-w-0 text-right">
+                <p className="text-[11.5px] font-bold text-[#49382F]">
+                  بارگذاری مستقیم برای اسلاید {toPersianDigits(framingSlide)}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#73685E]">
+                <p className="mt-0.5 text-[10.5px] text-[#73685E]">
                   کلیک کنید یا فایل تصویر (JPG, PNG, WebP) را اینجا بکشید
                 </p>
               </div>
+              <Upload className="h-4 w-4 shrink-0 text-[#174C3C]" />
             </div>
 
             {/* Per-Slide Independent Framing */}
@@ -487,7 +635,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       onClick={() => handleSelectFramingSlide(sNum)}
                       className={`h-7 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
                         framingSlide === sNum
-                          ? 'bg-white text-[#49382F] shadow-xs'
+                          ? 'bg-white text-[#174C3C] shadow-xs'
                           : 'text-[#73685E] hover:text-[#49382F]'
                       }`}
                     >
@@ -498,7 +646,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => resetSlideTransform(framingSlide)}
-                  title="بازنشانی کادر این اسلاید"
+                  title="بازنشانی کادر و نور این اسلاید"
                   className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-[#73685E] transition-colors hover:bg-[#E1DAD0] hover:text-[#49382F] whitespace-nowrap"
                 >
                   <RotateCcw className="h-3 w-3" />
@@ -594,7 +742,36 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                     className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
+              </div>
+            </div>
 
+            {/* Photo Lighting, Color Grading & Shadow Studio */}
+            <div className="mt-3 space-y-3.5 rounded-xl border border-[#DDD4C8] bg-[#F7F4EF] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Sun className="h-4 w-4 text-[#B8794B]" />
+                  <span className="text-xs font-bold text-[#49382F]">
+                    نورپردازی، رنگ‌پردازی و سایه عکس (اسلاید {toPersianDigits(framingSlide)})
+                  </span>
+                </div>
+              </div>
+
+              {/* Studio Lighting Presets */}
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {PHOTO_LIGHTING_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => updateSlideTransform(framingSlide, preset.patch)}
+                    className="h-8 rounded-lg border border-[#DDD4C8] bg-white px-2 text-[10.5px] font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:bg-[#DCE8DF]/50 hover:text-[#174C3C] whitespace-nowrap"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Color Grading Sliders */}
+              <div className="grid grid-cols-2 gap-3 border-t border-[#E2DCD3] pt-3">
                 <div>
                   <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>روشنایی</span>
@@ -638,6 +815,271 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                     className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
+                    <span>غلظت رنگ (Saturation)</span>
+                    <span className="tabular-fa font-semibold text-[#49382F]">
+                      {toPersianDigits(currentTransform.saturation)}٪
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={40}
+                    max={170}
+                    step={2}
+                    value={currentTransform.saturation}
+                    onChange={(e) =>
+                      updateSlideTransform(framingSlide, {
+                        saturation: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
+                    <span>دمای نور (سرد / طلایی)</span>
+                    <span className="tabular-fa font-semibold text-[#49382F]">
+                      {currentTransform.warmth > 0
+                        ? `+${toPersianDigits(currentTransform.warmth)}`
+                        : toPersianDigits(currentTransform.warmth)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-30}
+                    max={45}
+                    step={1}
+                    value={currentTransform.warmth}
+                    onChange={(e) =>
+                      updateSlideTransform(framingSlide, {
+                        warmth: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-[#B8794B]"
+                  />
+                </div>
+              </div>
+
+              {/* Studio Spotlight Controls */}
+              <div className="space-y-2.5 border-t border-[#E2DCD3] pt-3">
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
+                    <span>نورپردازی استودیویی روی عکس</span>
+                    <span className="tabular-fa font-semibold text-[#49382F]">
+                      {toPersianDigits(currentTransform.lightIntensity)}٪
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={80}
+                    step={2}
+                    value={currentTransform.lightIntensity}
+                    onChange={(e) =>
+                      updateSlideTransform(framingSlide, {
+                        lightIntensity: Number(e.target.value),
+                      })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-[#B8794B]"
+                  />
+                </div>
+
+                {currentTransform.lightIntensity > 0 && (
+                  <>
+                    <div className="grid grid-cols-5 gap-1">
+                      {LIGHT_DIRECTIONS.map((dir) => (
+                        <button
+                          key={dir.id}
+                          type="button"
+                          onClick={() =>
+                            updateSlideTransform(framingSlide, {
+                              lightAngle: dir.id,
+                            })
+                          }
+                          className={`h-7 rounded-md border text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                            currentTransform.lightAngle === dir.id
+                              ? 'border-[#174C3C] bg-[#174C3C] text-white'
+                              : 'border-[#DDD4C8] bg-white text-[#49382F] hover:border-[#B8794B]'
+                          }`}
+                        >
+                          {dir.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#73685E]">رنگ نور:</span>
+                      <div className="flex items-center gap-1.5">
+                        {STUDIO_LIGHT_SWATCHES.map((sw) => (
+                          <button
+                            key={sw.hex}
+                            type="button"
+                            title={sw.label}
+                            onClick={() =>
+                              updateSlideTransform(framingSlide, {
+                                lightColor: sw.hex,
+                              })
+                            }
+                            className={`h-6 w-6 rounded-md border transition-transform hover:scale-105 ${
+                              currentTransform.lightColor.toUpperCase() === sw.hex
+                                ? 'border-[#174C3C] ring-2 ring-[#174C3C]'
+                                : 'border-black/15'
+                            }`}
+                            style={{ backgroundColor: sw.hex }}
+                          />
+                        ))}
+                        <label
+                          title="رنگ نور دلخواه"
+                          className="relative flex h-6 w-6 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-dashed border-[#B8794B] bg-white text-[#73685E]"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <input
+                            type="color"
+                            value={currentTransform.lightColor}
+                            onChange={(e) =>
+                              updateSlideTransform(framingSlide, {
+                                lightColor: e.target.value.toUpperCase(),
+                              })
+                            }
+                            className="absolute inset-0 cursor-pointer opacity-0"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Photo Vignette & Frame Drop-Shadow Controls */}
+              <div className="space-y-3 border-t border-[#E2DCD3] pt-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
+                      <span>سایه دور حاشیه عکس</span>
+                      <span className="tabular-fa font-semibold text-[#49382F]">
+                        {toPersianDigits(currentTransform.vignette)}٪
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={75}
+                      step={2}
+                      value={currentTransform.vignette}
+                      onChange={(e) =>
+                        updateSlideTransform(framingSlide, {
+                          vignette: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
+                      <span>سایه زیر کادر عکس</span>
+                      <span className="tabular-fa font-semibold text-[#49382F]">
+                        {toPersianDigits(currentTransform.shadowBlur)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={48}
+                      step={2}
+                      value={currentTransform.shadowBlur}
+                      onChange={(e) =>
+                        updateSlideTransform(framingSlide, {
+                          shadowBlur: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
+                    />
+                  </div>
+                </div>
+
+                {currentTransform.shadowBlur > 0 && (
+                  <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E2DCD3] bg-white p-2.5">
+                    <div>
+                      <div className="mb-1 flex items-center justify-between text-[10.5px] text-[#73685E]">
+                        <span>شدت سایه</span>
+                        <span className="tabular-fa font-semibold text-[#49382F]">
+                          {toPersianDigits(currentTransform.shadowOpacity)}٪
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={10}
+                        max={80}
+                        step={2}
+                        value={currentTransform.shadowOpacity}
+                        onChange={(e) =>
+                          updateSlideTransform(framingSlide, {
+                            shadowOpacity: Number(e.target.value),
+                          })
+                        }
+                        className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="mb-1 flex items-center justify-between text-[10.5px] text-[#73685E]">
+                        <span>ارتفاع سایه</span>
+                        <span className="tabular-fa font-semibold text-[#49382F]">
+                          {toPersianDigits(currentTransform.shadowOffsetY)}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-16}
+                        max={30}
+                        step={2}
+                        value={currentTransform.shadowOffsetY}
+                        onChange={(e) =>
+                          updateSlideTransform(framingSlide, {
+                            shadowOffsetY: Number(e.target.value),
+                          })
+                        }
+                        className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
+                      />
+                    </div>
+
+                    <label className="col-span-2 flex cursor-pointer items-center justify-between rounded-md border border-[#E2DCD3] bg-[#F7F4EF] px-2.5 py-1.5">
+                      <span className="text-[11px] font-semibold text-[#49382F]">
+                        رنگ سایه کادر عکس
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          dir="ltr"
+                          className="font-mono text-[10px] text-[#73685E]"
+                        >
+                          {currentTransform.shadowColor}
+                        </span>
+                        <input
+                          type="color"
+                          value={currentTransform.shadowColor}
+                          onChange={(e) =>
+                            updateSlideTransform(framingSlide, {
+                              shadowColor: e.target.value.toUpperCase(),
+                            })
+                          }
+                          className="h-6 w-6 cursor-pointer rounded border border-black/15"
+                        />
+                      </div>
+                    </label>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={applyLightingToAllSlides}
+                  className="h-8 w-full rounded-lg border border-[#DDD4C8] bg-white text-[11px] font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:text-[#174C3C] whitespace-nowrap"
+                >
+                  اعمال این نورپردازی و سایه روی هر ۳ اسلاید
+                </button>
               </div>
             </div>
           </div>
@@ -1469,30 +1911,138 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   />
                 </div>
 
-                {/* Soft Studio Ambient Glow Toggle */}
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-white px-3 py-2">
-                  <span className="text-[11px] font-semibold text-[#49382F]">
-                    درخشش نرم نوری در گوشه پس‌زمینه
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={currentSlideTheme.softGlow}
-                    onChange={(e) =>
-                      updateSlideGradient(gradientSlide, {
-                        enabled: true,
-                        softGlow: e.target.checked,
-                      })
-                    }
-                    className="h-4 w-4 cursor-pointer accent-[#174C3C]"
-                  />
-                </label>
+                {/* Background Lighting & Depth Vignette Controls (works in both auto & custom gradient) */}
+                <div className="space-y-2.5 border-t border-[#E2DCD3] pt-3">
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-white px-3 py-2">
+                    <span className="text-[11px] font-semibold text-[#49382F]">
+                      نورپردازی نرم پس‌زمینه (Ambient Glow)
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={currentSlideTheme.softGlow}
+                      onChange={(e) =>
+                        updateSlideGradient(gradientSlide, {
+                          softGlow: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 cursor-pointer accent-[#174C3C]"
+                    />
+                  </label>
+
+                  {currentSlideTheme.softGlow && (
+                    <div className="space-y-2.5 rounded-lg border border-[#E2DCD3] bg-white p-2.5">
+                      <div>
+                        <div className="mb-1 flex items-center justify-between text-[10.5px] text-[#73685E]">
+                          <span>شدت نور پس‌زمینه</span>
+                          <span className="tabular-fa font-semibold text-[#49382F]">
+                            {toPersianDigits(Math.round(currentSlideTheme.glowIntensity))}٪
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={85}
+                          step={2}
+                          value={currentSlideTheme.glowIntensity}
+                          onChange={(e) =>
+                            updateSlideGradient(gradientSlide, {
+                              softGlow: true,
+                              glowIntensity: Number(e.target.value),
+                            })
+                          }
+                          className="h-1.5 w-full cursor-pointer accent-[#B8794B]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1">
+                        {GLOW_POSITIONS.map((pos) => (
+                          <button
+                            key={pos.id}
+                            type="button"
+                            onClick={() =>
+                              updateSlideGradient(gradientSlide, {
+                                softGlow: true,
+                                glowPosition: pos.id,
+                              })
+                            }
+                            className={`h-7 rounded-md border text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                              currentSlideTheme.glowPosition === pos.id
+                                ? 'border-[#174C3C] bg-[#174C3C] text-white'
+                                : 'border-[#DDD4C8] bg-[#F7F4EF] text-[#49382F] hover:border-[#B8794B]'
+                            }`}
+                          >
+                            {pos.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10.5px] text-[#73685E]">رنگ نور پس‌زمینه:</span>
+                        <div className="flex items-center gap-1.5">
+                          {STUDIO_LIGHT_SWATCHES.map((sw) => (
+                            <button
+                              key={sw.hex}
+                              type="button"
+                              title={sw.label}
+                              onClick={() =>
+                                updateSlideGradient(gradientSlide, {
+                                  softGlow: true,
+                                  glowColor: sw.hex,
+                                })
+                              }
+                              className={`h-5 w-5 rounded border ${
+                                currentSlideTheme.glowColor.toUpperCase() === sw.hex
+                                  ? 'border-[#174C3C] ring-2 ring-[#174C3C]'
+                                  : 'border-black/15'
+                              }`}
+                              style={{ backgroundColor: sw.hex }}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={currentSlideTheme.glowColor}
+                            onChange={(e) =>
+                              updateSlideGradient(gradientSlide, {
+                                softGlow: true,
+                                glowColor: e.target.value.toUpperCase(),
+                              })
+                            }
+                            className="h-5 w-5 cursor-pointer rounded border border-black/15"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
+                      <span>سایه عمق حاشیه پس‌زمینه</span>
+                      <span className="tabular-fa font-semibold text-[#49382F]">
+                        {toPersianDigits(Math.round(currentSlideTheme.bgVignette))}٪
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={65}
+                      step={2}
+                      value={currentSlideTheme.bgVignette}
+                      onChange={(e) =>
+                        updateSlideGradient(gradientSlide, {
+                          bgVignette: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
+                    />
+                  </div>
+                </div>
 
                 <button
                   type="button"
                   onClick={applyCurrentGradientToAll}
                   className="h-9 w-full rounded-lg border border-[#DDD4C8] bg-white text-xs font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:bg-[#F7F4EF] whitespace-nowrap"
                 >
-                  اعمال این گرادینت روی هر ۳ اسلاید
+                  اعمال این گرادینت و نور پس‌زمینه روی هر ۳ اسلاید
                 </button>
               </div>
             </div>

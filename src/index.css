@@ -3,20 +3,20 @@
 @layer base {
   :root {
     font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
-    --ui-bg: #F2EFEA;
+    --ui-bg: #F5EBDD;
     --ui-surface: #FFFFFF;
-    --ui-sidebar: #EDE7DF;
+    --ui-sidebar: #EDE2D2;
     --ui-topbar: #174C3C;
     --ui-primary: #174C3C;
     --ui-primary-hover: #113B2E;
     --ui-secondary: #B8794B;
     --ui-secondary-strong: #A1653A;
     --ui-text: #49382F;
-    --ui-muted: #73685E;
-    --ui-input-border: #DDD4C8;
+    --ui-muted: #897B6D;
+    --ui-input-border: #E5D8C7;
     --ui-active-bg: #DCE8DF;
-    --ui-divider: #E2DCD3;
-    --ui-track: #E3DDD4;
+    --ui-divider: #E8DED2;
+    --ui-track: #E3D5C3;
   }
 
   body {

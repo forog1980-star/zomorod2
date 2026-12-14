@@ -14,11 +14,13 @@ import {
   createEmptySpec,
   getCategoryLabel,
   getQuickSpecsForCategory,
+  getSlideImageUrl,
 } from '../data/presets';
 import {
   cleanNumericInput,
   formatPersianNumberInput,
   formatToman,
+  toPersianDigits,
 } from '../utils/persian';
 
 export type EditorTab = 'intro' | 'price' | 'link';
@@ -31,7 +33,7 @@ interface EditorPanelProps {
   categories: CustomCategory[];
   onAddCategory: (label: string) => void;
   onDeleteCategory: (id: string) => void;
-  onImageFileSelected: (file: File) => void;
+  onImageFileSelected: (file: File, targetSlide?: 'all' | 1 | 2 | 3) => void;
   onOpenImageSettings: () => void;
 }
 
@@ -47,13 +49,19 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onOpenImageSettings,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadTargetRef = useRef<'all' | 1 | 2 | 3>('all');
   const [addingCategory, setAddingCategory] = useState(false);
   const [newCategoryLabel, setNewCategoryLabel] = useState('');
+
+  const triggerUploadFor = (target: 'all' | 1 | 2 | 3) => {
+    uploadTargetRef.current = target;
+    fileInputRef.current?.click();
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type.startsWith('image/')) {
-      onImageFileSelected(file);
+      onImageFileSelected(file, uploadTargetRef.current);
     }
     e.target.value = '';
   };
@@ -253,11 +261,20 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               />
             </div>
 
-            {/* Minimal Photo Summary & Shortcut to Full Image Settings Tab */}
+            {/* 3-Photo Independent Upload Slots + Shortcut to Full Image Studio */}
             <div className="border-t border-[#E2DCD3] pt-5">
-              <span className="mb-2 block text-xs font-bold text-[#49382F]">
-                تصویر و ظاهر استوری
-              </span>
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-bold text-[#49382F]">
+                  تصاویر اسلایدها (تا ۳ عکس مجزا)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => triggerUploadFor('all')}
+                  className="text-[11px] font-semibold text-[#174C3C] transition-colors hover:text-[#113B2E] whitespace-nowrap"
+                >
+                  یک عکس برای همه
+                </button>
+              </div>
 
               <input
                 ref={fileInputRef}
@@ -267,41 +284,56 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 className="hidden"
               />
 
-              <div className="flex items-center gap-3 rounded-xl border border-[#DDD4C8] bg-white p-3 shadow-2xs">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#E3DDD4]">
-                  {product.imageUrl ? (
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name || 'تصویر محصول'}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[#73685E]">
-                      <Upload className="h-5 w-5" />
-                    </div>
-                  )}
+              <div className="space-y-2.5 rounded-xl border border-[#DDD4C8] bg-white p-3 shadow-2xs">
+                <div className="grid grid-cols-3 gap-2">
+                  {([1, 2, 3] as const).map((sNum) => {
+                    const imgSrc = getSlideImageUrl(product, sNum);
+                    const hasCustom = Boolean(product.slideImages?.[sNum]);
+                    return (
+                      <button
+                        key={sNum}
+                        type="button"
+                        onClick={() => triggerUploadFor(sNum)}
+                        className={`group flex flex-col overflow-hidden rounded-lg border text-center transition-colors ${
+                          hasCustom
+                            ? 'border-[#174C3C] bg-[#F3F8F5]'
+                            : 'border-[#DDD4C8] bg-[#FAF8F5] hover:border-[#B8794B]'
+                        }`}
+                      >
+                        <div className="relative aspect-square w-full overflow-hidden bg-[#E3DDD4]">
+                          {imgSrc ? (
+                            <img
+                              src={imgSrc}
+                              alt={`عکس اسلاید ${toPersianDigits(sNum)}`}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover transition-transform duration-150 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[#73685E]">
+                              <Upload className="h-4 w-4" />
+                            </div>
+                          )}
+                          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-1 text-[10px] font-semibold text-white">
+                            <Upload className="h-2.5 w-2.5" />
+                            <span>تعویض</span>
+                          </div>
+                        </div>
+                        <span className="truncate px-1 py-1 text-[10.5px] font-bold text-[#49382F]">
+                          اسلاید {toPersianDigits(sNum)}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-[#B8794B] bg-[#FAF6F0] px-3 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap"
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    تعویض سریع عکس
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onOpenImageSettings}
-                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#174C3C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] whitespace-nowrap"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">تنظیمات تصویر، برند و رنگ</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={onOpenImageSettings}
+                  className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#174C3C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">نورپردازی، سایه، برند و رنگ‌بندی</span>
+                </button>
               </div>
             </div>
           </div>

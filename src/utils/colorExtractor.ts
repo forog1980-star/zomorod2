@@ -17,6 +17,10 @@ export const DEFAULT_SLIDE_GRADIENT: SlideGradientConfig = {
   endColor: '#3E2A1A',
   midpoint: 50,
   softGlow: true,
+  glowColor: '#FFFFFF',
+  glowIntensity: 35,
+  glowPosition: 'top-right',
+  bgVignette: 0,
 };
 
 export function createDefaultSlideGradients(): SlideGradientMap {
@@ -25,6 +29,12 @@ export function createDefaultSlideGradients(): SlideGradientMap {
     2: { ...DEFAULT_SLIDE_GRADIENT },
     3: { ...DEFAULT_SLIDE_GRADIENT },
   };
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const { r, g, b } = hexToRgb(hex || '#000000');
+  const clamped = Math.max(0, Math.min(1, alpha));
+  return `rgba(${r}, ${g}, ${b}, ${clamped.toFixed(3)})`;
 }
 
 export function mixHexColors(hexA: string, hexB: string, ratio = 0.5): string {
@@ -339,6 +349,10 @@ function makeRichProductTheme(primaryHsl: HSL, secondaryHsl: HSL): ComputedSlide
     gradientAngle: 155,
     gradientMidpoint: 50,
     softGlow: true,
+    glowColor: '#FFFFFF',
+    glowIntensity: 22,
+    glowPosition: 'top-right',
+    bgVignette: 0,
     surface: 'rgba(255, 255, 255, 0.11)',
     surfaceStrong: 'rgba(255, 255, 255, 0.16)',
     border: 'rgba(255, 255, 255, 0.24)',
@@ -376,6 +390,10 @@ function makeCrispWhiteContrastTheme(primaryHsl: HSL): ComputedSlideTheme {
     gradientAngle: 155,
     gradientMidpoint: 50,
     softGlow: true,
+    glowColor: '#FFFFFF',
+    glowIntensity: 35,
+    glowPosition: 'top-right',
+    bgVignette: 0,
     surface: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.055)`,
     surfaceStrong: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.08)`,
     border: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.18)`,
@@ -424,6 +442,10 @@ function makeSoftTintTheme(primaryHsl: HSL, secondaryHsl: HSL): ComputedSlideThe
     gradientAngle: 155,
     gradientMidpoint: 50,
     softGlow: true,
+    glowColor: '#FFFFFF',
+    glowIntensity: 35,
+    glowPosition: 'top-right',
+    bgVignette: 0,
     surface: 'rgba(255, 255, 255, 0.72)',
     surfaceStrong: 'rgba(255, 255, 255, 0.92)',
     border: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.16)`,
@@ -460,6 +482,10 @@ function makeDeepEspressoTheme(primaryHsl: HSL): ComputedSlideTheme {
     gradientAngle: 155,
     gradientMidpoint: 50,
     softGlow: true,
+    glowColor: '#FFFFFF',
+    glowIntensity: 20,
+    glowPosition: 'top-right',
+    bgVignette: 0,
     surface: 'rgba(255, 255, 255, 0.08)',
     surfaceStrong: 'rgba(255, 255, 255, 0.13)',
     border: 'rgba(255, 255, 255, 0.18)',
@@ -481,8 +507,29 @@ function applyCustomGradientOverride(
   baseTheme: ComputedSlideTheme,
   custom?: SlideGradientConfig
 ): ComputedSlideTheme {
-  if (!custom || !custom.enabled) {
+  if (!custom) {
     return baseTheme;
+  }
+
+  const atmospherePatch = {
+    softGlow: custom.softGlow ?? baseTheme.softGlow,
+    glowColor: custom.glowColor ?? baseTheme.glowColor,
+    glowIntensity:
+      typeof custom.glowIntensity === 'number'
+        ? custom.glowIntensity
+        : baseTheme.glowIntensity,
+    glowPosition: custom.glowPosition ?? baseTheme.glowPosition,
+    bgVignette:
+      typeof custom.bgVignette === 'number'
+        ? custom.bgVignette
+        : baseTheme.bgVignette,
+  };
+
+  if (!custom.enabled) {
+    return {
+      ...baseTheme,
+      ...atmospherePatch,
+    };
   }
 
   const samples = [custom.startColor, custom.endColor];
@@ -509,7 +556,7 @@ function applyCustomGradientOverride(
       gradientType: custom.type,
       gradientAngle: custom.angle,
       gradientMidpoint: custom.midpoint,
-      softGlow: custom.softGlow,
+      ...atmospherePatch,
       surface: 'rgba(255, 255, 255, 0.11)',
       surfaceStrong: 'rgba(255, 255, 255, 0.16)',
       border: 'rgba(255, 255, 255, 0.24)',
@@ -546,7 +593,7 @@ function applyCustomGradientOverride(
     gradientType: custom.type,
     gradientAngle: custom.angle,
     gradientMidpoint: custom.midpoint,
-    softGlow: custom.softGlow,
+    ...atmospherePatch,
     surface: 'rgba(255, 255, 255, 0.66)',
     surfaceStrong: 'rgba(255, 255, 255, 0.86)',
     border: `rgba(${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}, 0.18)`,

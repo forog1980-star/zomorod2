@@ -7,6 +7,7 @@ import {
   DEFAULT_SLIDE_TRANSFORM,
   createDefaultSlideTransforms,
   resolvePresetImageUrl,
+  resolveSlideTransform,
 } from './data/presets';
 import {
   BakerySuggestion,
@@ -30,8 +31,50 @@ import { SingleSlidePreviewModal } from './components/SingleSlidePreviewModal';
 import { StoryPlayerModal } from './components/StoryPlayerModal';
 import { SuggestionsDrawer } from './components/SuggestionsDrawer';
 import { EditableLayersDrawer } from './components/EditableLayersDrawer';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { toPersianDigits } from './utils/persian';
 import { createDefaultStickers } from './utils/stickerVectors';
+
+async function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('File read failed'));
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawDataUrl) {
+        reject(new Error('Empty image'));
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1280;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const mime =
+            file.type === 'image/png' && file.size < 320_000
+              ? 'image/png'
+              : 'image/jpeg';
+          resolve(canvas.toDataURL(mime, 0.86));
+        } catch {
+          resolve(rawDataUrl);
+        }
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const STORAGE_KEY = 'bakery_story_studio_v5';
 const CATEGORIES_STORAGE_KEY = 'bakery_story_categories_v1';
@@ -109,6 +152,16 @@ function getInitialProduct(): StoryProduct {
             }
           : createDefaultSlideGradients();
 
+        const cleanSlideImages: Partial<Record<1 | 2 | 3, string>> = {};
+        if (parsed.slideImages) {
+          ([1, 2, 3] as const).forEach((sNum) => {
+            const val = parsed.slideImages?.[sNum];
+            if (typeof val === 'string' && val.trim() && !val.startsWith('blob:')) {
+              cleanSlideImages[sNum] = resolvePresetImageUrl(val);
+            }
+          });
+        }
+
         return {
           ...basePreset,
           ...DEFAULT_SHOP_PREFS,
@@ -116,6 +169,7 @@ function getInitialProduct(): StoryProduct {
           colorMood: mood,
           slideTransforms: transforms,
           slideGradients: gradients,
+          slideImages: cleanSlideImages,
           stickers: Array.isArray(parsed.stickers)
             ? parsed.stickers
             : createDefaultStickers(),
@@ -175,12 +229,22 @@ export default function App() {
 
   useEffect(() => {
     try {
+      const safeSlideImages: Partial<Record<1 | 2 | 3, string>> = {};
+      if (product.slideImages) {
+        ([1, 2, 3] as const).forEach((sNum) => {
+          const val = product.slideImages?.[sNum];
+          if (val && (!val.startsWith('data:') || val.length <= 650_000)) {
+            safeSlideImages[sNum] = val;
+          }
+        });
+      }
       const toSave: StoryProduct = {
         ...product,
         imageUrl:
-          product.imageUrl.startsWith('data:') && product.imageUrl.length > 800_000
+          product.imageUrl.startsWith('data:') && product.imageUrl.length > 750_000
             ? CATEGORY_PRESETS[0].data.imageUrl
             : product.imageUrl,
+        slideImages: safeSlideImages,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
     } catch {
@@ -286,6 +350,7 @@ export default function App() {
       setActivePresetId(presetId);
       setProduct((prev) => ({
         ...found.data,
+        slideImages: {},
         slideTransforms: createDefaultSlideTransforms(),
         shopName: prev.shopName,
         shopHandle: prev.shopHandle,
@@ -336,6 +401,7 @@ export default function App() {
           ctaHeadline: cp.ctaHeadline ?? prev.ctaHeadline,
           ctaSubtext: cp.ctaSubtext ?? prev.ctaSubtext,
           imageUrl: cp.imageUrl || prev.imageUrl,
+          slideImages: {},
           slideTransforms: createDefaultSlideTransforms(),
           autoColorMatch: true,
         }));
@@ -346,22 +412,100 @@ export default function App() {
   );
 
   const handleImageFileSelected = useCallback(
-    (file: File) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          const dataUrl = reader.result;
+    (file: File, targetSlide: 'all' | 1 | 2 | 3 = 'all') => {
+      void compressImageFile(file)
+        .then((dataUrl) => {
           setActivePresetId('');
-          setProduct((prev) => ({
-            ...prev,
-            imageUrl: dataUrl,
-            slideTransforms: createDefaultSlideTransforms(),
-            autoColorMatch: true,
-          }));
-          showToast('عکس محصول بارگذاری شد و رنگ هر سه اسلاید هماهنگ شد');
-        }
-      };
-      reader.readAsDataURL(file);
+          if (targetSlide === 'all') {
+            setProduct((prev) => ({
+              ...prev,
+              imageUrl: dataUrl,
+              slideImages: {
+                1: dataUrl,
+                2: dataUrl,
+                3: dataUrl,
+              },
+              slideTransforms: createDefaultSlideTransforms(),
+              autoColorMatch: true,
+            }));
+            showToast('عکس جدید برای هر ۳ اسلاید بارگذاری شد و رنگ‌ها هماهنگ شدند');
+          } else {
+            setProduct((prev) => {
+              const prev1 = prev.slideImages?.[1] || prev.imageUrl;
+              const prev2 = prev.slideImages?.[2] || prev.imageUrl;
+              const prev3 = prev.slideImages?.[3] || prev.imageUrl;
+              const nextSlideImages = {
+                1: targetSlide === 1 ? dataUrl : prev1,
+                2: targetSlide === 2 ? dataUrl : prev2,
+                3: targetSlide === 3 ? dataUrl : prev3,
+              };
+              const curT = resolveSlideTransform(prev.slideTransforms?.[targetSlide]);
+              return {
+                ...prev,
+                imageUrl: targetSlide === 1 ? dataUrl : prev.imageUrl,
+                slideImages: nextSlideImages,
+                slideTransforms: {
+                  ...prev.slideTransforms,
+                  [targetSlide]: {
+                    ...curT,
+                    zoom: 1,
+                    offsetX: 0,
+                    offsetY: 0,
+                  },
+                },
+                autoColorMatch: targetSlide === 1 ? true : prev.autoColorMatch,
+              };
+            });
+            showToast(
+              `عکس اختصاصی اسلاید ${toPersianDigits(targetSlide)} با موفقیت بارگذاری شد`
+            );
+          }
+        })
+        .catch(() => {
+          showToast('خطا در خواندن فایل تصویر. لطفاً دوباره امتحان کنید.');
+        });
+    },
+    [showToast]
+  );
+
+  const handleClearSlideImage = useCallback(
+    (slideNum: 1 | 2 | 3) => {
+      setProduct((prev) => {
+        const slide1Img = prev.slideImages?.[1] || prev.imageUrl;
+        const nextImages = {
+          1: prev.slideImages?.[1] || prev.imageUrl,
+          2: prev.slideImages?.[2] || prev.imageUrl,
+          3: prev.slideImages?.[3] || prev.imageUrl,
+          [slideNum]: slide1Img,
+        };
+        return {
+          ...prev,
+          slideImages: nextImages,
+        };
+      });
+      showToast(`عکس اسلاید ${toPersianDigits(slideNum)} با اسلاید ۱ یکسان شد`);
+    },
+    [showToast]
+  );
+
+  const handleSyncSlideImageToAll = useCallback(
+    (slideNum: 1 | 2 | 3) => {
+      setProduct((prev) => {
+        const chosen = prev.slideImages?.[slideNum] || prev.imageUrl;
+        return {
+          ...prev,
+          imageUrl: chosen,
+          slideImages: {
+            1: chosen,
+            2: chosen,
+            3: chosen,
+          },
+          autoColorMatch: true,
+        };
+      });
+      showToast(
+        `عکس اسلاید ${toPersianDigits(slideNum)} روی هر ۳ اسلاید اعمال شد`
+      );
     },
     [showToast]
   );
@@ -397,6 +541,7 @@ export default function App() {
     setActivePresetId(first.id);
     setProduct({
       ...first.data,
+      slideImages: {},
       slideTransforms: createDefaultSlideTransforms(),
       ...DEFAULT_SHOP_PREFS,
       stickers: createDefaultStickers(),
@@ -418,9 +563,9 @@ export default function App() {
   ];
 
   return (
-    <div dir="rtl" className="flex min-h-screen flex-col bg-[#F2EFEA] text-[#49382F]">
-      {/* TOP BAR — Strict 3-Zone Contract in Brand Emerald */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-8 border-b border-[#113B2E] bg-[#174C3C] px-5 text-white shadow-xs lg:px-8">
+    <div dir="rtl" className="flex min-h-screen flex-col bg-[#F5EBDD] text-[#49382F]">
+      {/* TOP BAR — Brand Emerald with Install App + Download All */}
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#113B2E] bg-[#174C3C] px-4 text-white shadow-xs lg:gap-8 lg:px-8">
         <button
           type="button"
           onClick={() => setActiveView('story')}
@@ -429,7 +574,7 @@ export default function App() {
           کافه بیکری زمرد
         </button>
 
-        <nav className="hidden items-center gap-7 text-xs font-semibold text-white/80 md:flex">
+        <nav className="hidden items-center gap-6 text-xs font-semibold text-white/80 md:flex lg:gap-7">
           <button
             type="button"
             onClick={() => setActiveView('story')}
@@ -475,28 +620,29 @@ export default function App() {
           </button>
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton variant="header" />
           <button
             type="button"
             onClick={handleDownloadAll}
             disabled={downloadingTarget !== null}
-            className="flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-xs font-bold text-[#174C3C] shadow-xs transition-colors hover:bg-[#DCE8DF] disabled:opacity-60 whitespace-nowrap shrink-0"
+            className="flex h-10 items-center gap-2 rounded-lg bg-white px-3.5 text-xs font-bold text-[#174C3C] shadow-xs transition-colors hover:bg-[#DCE8DF] disabled:opacity-60 whitespace-nowrap shrink-0 sm:px-4"
           >
             <Download className="h-3.5 w-3.5" />
-            {downloadingTarget === 'all' ? 'در حال ساخت تصاویر...' : 'دانلود هر ۳ اسلاید'}
+            {downloadingTarget === 'all' ? 'در حال ساخت...' : 'دانلود هر ۳ اسلاید'}
           </button>
         </div>
       </header>
 
       {/* Mobile Compact View Switcher (only visible below md breakpoint) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E2DCD3] bg-[#EDE7DF] px-4 py-2 md:hidden">
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E8DED2] bg-[#EDE2D2] px-4 py-2 md:hidden">
         <button
           type="button"
           onClick={() => setActiveView('story')}
           className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
             activeView === 'story'
               ? 'bg-[#174C3C] text-white'
-              : 'border border-[#DDD4C8] bg-white text-[#49382F]'
+              : 'border border-[#E5D8C7] bg-white text-[#49382F]'
           }`}
         >
           قالب‌های آماده
@@ -507,7 +653,7 @@ export default function App() {
           className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
             activeView === 'image-settings'
               ? 'bg-[#174C3C] text-white'
-              : 'border border-[#DDD4C8] bg-white text-[#49382F]'
+              : 'border border-[#E5D8C7] bg-white text-[#49382F]'
           }`}
         >
           تنظیمات تصویر
@@ -515,21 +661,21 @@ export default function App() {
         <button
           type="button"
           onClick={() => setPlayerState({ open: true, initialSlide: 1 })}
-          className="h-8 rounded-md border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
+          className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           پخش استوری
         </button>
         <button
           type="button"
           onClick={() => setSuggestionsOpen(true)}
-          className="h-8 rounded-md border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
+          className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           پیشنهاد محتوا
         </button>
         <button
           type="button"
           onClick={handleReset}
-          className="h-8 rounded-md border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
+          className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           بازنشانی
         </button>
@@ -544,6 +690,8 @@ export default function App() {
           extractedPalette={extractedPalette}
           isExtractingColor={isExtractingColor}
           onImageFileSelected={handleImageFileSelected}
+          onClearSlideImage={handleClearSlideImage}
+          onSyncSlideImageToAll={handleSyncSlideImageToAll}
           onReExtractColor={() => void runColorExtraction(product.imageUrl, true)}
           onBackToStory={() => setActiveView('story')}
           onDownloadSlide={handleDownloadSingle}
@@ -571,14 +719,14 @@ export default function App() {
           <section className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 py-4 lg:overflow-hidden lg:px-7 xl:px-9">
             <div
               id="presets"
-              className="mb-3 flex shrink-0 flex-col gap-3 border-b border-[#E2DCD3] pb-3.5 sm:flex-row sm:items-center sm:justify-between"
+              className="mb-3 flex shrink-0 flex-col gap-3 border-b border-[#E8DED2] pb-3.5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
                 <h1 className="text-base font-extrabold tracking-tight text-[#49382F] text-balance sm:text-lg">
                   استوری سه‌اسلایده محصول
                 </h1>
-                <p className="mt-0.5 text-[11px] text-[#73685E]">
-                  پیش‌نمایش فول‌فریم اسلایدها · برای ویرایش عکس، برند و استیکرها به تب «تنظیمات تصویر» بروید
+                <p className="mt-0.5 text-[11px] text-[#897B6D]">
+                  پیش‌نمایش فول‌فریم اسلایدها · برای ویرایش عکس، نورپردازی، برند و استیکرها به تب «تنظیمات تصویر» بروید
                 </p>
               </div>
 
@@ -593,7 +741,7 @@ export default function App() {
                       className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         isActive
                           ? 'bg-[#DCE8DF] text-[#174C3C] ring-1 ring-[#174C3C]/35'
-                          : 'border border-[#DDD4C8] bg-white text-[#49382F] hover:border-[#B8794B] hover:bg-[#F9F6F1]'
+                          : 'border border-[#E5D8C7] bg-white text-[#49382F] hover:border-[#B8794B] hover:bg-[#FBF6EE]'
                       }`}
                     >
                       {preset.categoryTitle}
@@ -617,7 +765,7 @@ export default function App() {
                           <span className="block truncate text-xs font-bold text-[#49382F]">
                             {slide.title}
                           </span>
-                          <span className="block truncate text-[10.5px] text-[#73685E]">
+                          <span className="block truncate text-[10.5px] text-[#897B6D]">
                             {slide.role}
                           </span>
                         </button>
@@ -625,7 +773,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setSinglePreviewSlide(slide.num)}
-                          className="flex h-8 items-center gap-1 rounded-md border border-[#DDD4C8] bg-white px-2 text-[11px] font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] whitespace-nowrap shrink-0"
+                          className="flex h-8 items-center gap-1 rounded-md border border-[#E5D8C7] bg-white px-2 text-[11px] font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] whitespace-nowrap shrink-0"
                         >
                           <Eye className="h-3.5 w-3.5 text-[#174C3C]" />
                           پیش‌نمایش
@@ -636,7 +784,7 @@ export default function App() {
                         onClick={() => setActiveTab(slide.tab)}
                         className={`group w-full cursor-pointer overflow-hidden rounded-[20px] shadow-sm ring-1 transition-all duration-150 ${
                           activeTab === slide.tab
-                            ? 'ring-2 ring-[#174C3C] ring-offset-2 ring-offset-[#F2EFEA]'
+                            ? 'ring-2 ring-[#174C3C] ring-offset-2 ring-offset-[#F5EBDD]'
                             : 'ring-[#49382F]/12 hover:ring-[#B8794B]'
                         }`}
                       >
@@ -651,7 +799,7 @@ export default function App() {
                         type="button"
                         onClick={() => handleDownloadSingle(slide.num)}
                         disabled={downloadingTarget !== null}
-                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:bg-[#DCE8DF]/50 hover:text-[#174C3C] disabled:opacity-50 whitespace-nowrap"
+                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:bg-[#DCE8DF]/60 hover:text-[#174C3C] disabled:opacity-50 whitespace-nowrap"
                       >
                         <Download className="h-3.5 w-3.5 text-[#174C3C]" />
                         {downloadingTarget === slide.num
@@ -664,7 +812,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-[#E2DCD3] pt-3 text-xs text-[#73685E]">
+            <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-[#E8DED2] pt-3 text-xs text-[#897B6D]">
               <span
                 className="inline-block h-3.5 w-3.5 rounded-sm border border-black/15"
                 style={{ backgroundColor: storyPalette.slide1.bgStart }}
@@ -734,9 +882,11 @@ export default function App() {
         onClose={() => setLayersOpen(false)}
         product={product}
         onChange={setProduct}
-        onImageFileSelected={handleImageFileSelected}
+        onImageFileSelected={(file) => handleImageFileSelected(file, 'all')}
         palette={storyPalette}
       />
+
+      <OfflineIndicator />
     </div>
   );
 }

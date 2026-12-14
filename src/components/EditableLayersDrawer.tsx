@@ -26,8 +26,12 @@ import {
   StickerSlideScope,
   StoryProduct,
 } from '../types/story';
-import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
-import { getSlideTheme, mixHexColors } from '../utils/colorExtractor';
+import {
+  DEFAULT_SLIDE_TRANSFORM,
+  getSlideImageUrl,
+  resolveSlideTransform,
+} from '../data/presets';
+import { getSlideTheme, hexToRgba, mixHexColors } from '../utils/colorExtractor';
 import { downloadSlidePng, imageUrlToDataUrl } from '../utils/canvasExporter';
 import { ResponsiveSlideFrame } from './ResponsiveSlideFrame';
 import { StickerGraphic } from './DecorativeStickers';
@@ -112,7 +116,7 @@ function buildEmbeddedPhotoLayeredFile(
   embeddedImageDataUrl: string | null
 ): string {
   const theme = getSlideTheme(palette, slideNum);
-  const t = product.slideTransforms?.[slideNum] ?? DEFAULT_SLIDE_TRANSFORM;
+  const t = resolveSlideTransform(product.slideTransforms?.[slideNum]);
   const radius = Math.round(Math.max(0, Math.min(36, t.radius)) * 2.8);
   const discountPct = calculateDiscountPercent(product.price, product.originalPrice);
 
@@ -146,13 +150,29 @@ function buildEmbeddedPhotoLayeredFile(
       ? embeddedImageDataUrl
       : '';
 
+  const hasPhotoShadow = !onlyPhoto && t.shadowBlur > 0 && t.shadowOpacity > 0;
+  const shadowFilterDef = hasPhotoShadow
+    ? `<filter id="photoDropShadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="${Math.round(t.shadowOffsetY * 2.4)}" stdDeviation="${Math.round(
+          t.shadowBlur * 1.4
+        )}" flood-color="${t.shadowColor}" flood-opacity="${(t.shadowOpacity / 100).toFixed(2)}" />
+      </filter>`
+    : '';
+
   const photoLayer = visibility.photo
     ? `
-    <g id="layer-photo" data-name="تصویر محصول">
+    <g id="layer-photo" data-name="تصویر محصول"${
+      hasPhotoShadow ? ' filter="url(#photoDropShadow)"' : ''
+    }>
       ${
         safeHref
           ? `<image href="${safeHref}" x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.w}" height="${photoBox.h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#photoClip)" />`
           : `<rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.w}" height="${photoBox.h}" rx="${photoBox.r}" fill="${theme.surfaceStrong}" />`
+      }
+      ${
+        t.vignette > 0
+          ? `<rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.w}" height="${photoBox.h}" rx="${photoBox.r}" fill="url(#photoVigGrad)" />`
+          : ''
       }
       ${
         !onlyPhoto
@@ -184,8 +204,27 @@ function buildEmbeddedPhotoLayeredFile(
       </linearGradient>`;
   }
 
+  const photoVigDef =
+    t.vignette > 0
+      ? `<radialGradient id="photoVigGrad" cx="50%" cy="50%" r="65%">
+          <stop offset="45%" stop-color="rgba(12,8,5,0)" />
+          <stop offset="100%" stop-color="${hexToRgba('#0C0805', (t.vignette / 100) * 0.78)}" />
+        </radialGradient>`
+      : '';
+
+  const bgVigDef =
+    theme.bgVignette > 0
+      ? `<radialGradient id="bgVigGrad" cx="50%" cy="48%" r="68%">
+          <stop offset="45%" stop-color="rgba(12,8,5,0)" />
+          <stop offset="100%" stop-color="${hexToRgba('#0C0805', (theme.bgVignette / 100) * 0.68)}" />
+        </radialGradient>`
+      : '';
+
   const bgLayer = visibility.background
-    ? `<g id="layer-background" data-name="پس‌زمینه گرادینت"><rect x="0" y="0" width="1080" height="1920" fill="url(#storyBgGrad)" /></g>`
+    ? `<g id="layer-background" data-name="پس‌زمینه گرادینت">
+        <rect x="0" y="0" width="1080" height="1920" fill="url(#storyBgGrad)" />
+        ${theme.bgVignette > 0 ? '<rect x="0" y="0" width="1080" height="1920" fill="url(#bgVigGrad)" />' : ''}
+      </g>`
     : `<g id="layer-background" data-name="پس‌زمینه ساده"><rect x="0" y="0" width="1080" height="1920" fill="#FFFFFF" /></g>`;
 
   const frameLayer = visibility.frame
@@ -277,6 +316,9 @@ function buildEmbeddedPhotoLayeredFile(
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
     <defs>
       ${bgGradDef}
+      ${photoVigDef}
+      ${bgVigDef}
+      ${shadowFilterDef}
       <clipPath id="photoClip">
         <rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.w}" height="${photoBox.h}" rx="${photoBox.r}" />
       </clipPath>
@@ -457,7 +499,7 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
     if (isExporting) return;
     setIsExporting('layered');
     try {
-      const dataUrl = await imageUrlToDataUrl(product.imageUrl);
+      const dataUrl = await imageUrlToDataUrl(getSlideImageUrl(product, activeSlide));
       const raw = buildEmbeddedPhotoLayeredFile(
         activeSlide,
         product,
@@ -535,7 +577,7 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
     try {
       let imageDataUrl: string | undefined;
       if (includeProductPhoto) {
-        const converted = await imageUrlToDataUrl(product.imageUrl);
+        const converted = await imageUrlToDataUrl(getSlideImageUrl(product, activeSlide));
         if (converted) imageDataUrl = converted;
       }
 

@@ -3,10 +3,12 @@ import QRCode from 'qrcode';
 import { Coffee, ExternalLink, ImageOff } from 'lucide-react';
 import {
   ComputedSlideTheme,
+  GlowPosition,
   LayerVisibilityConfig,
+  LightDirection,
   StoryProduct,
 } from '../types/story';
-import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
+import { getSlideImageUrl, resolveSlideTransform } from '../data/presets';
 import {
   calculateDiscountPercent,
   formatToman,
@@ -15,7 +17,22 @@ import {
 } from '../utils/persian';
 import { EmeraldGem } from './EmeraldGem';
 import { SlideStickersOverlay } from './DecorativeStickers';
-import { buildCssGradient } from '../utils/colorExtractor';
+import { buildCssGradient, hexToRgba } from '../utils/colorExtractor';
+
+const LIGHT_POS_CSS: Record<LightDirection, string> = {
+  'top-right': '82% 14%',
+  'top-left': '18% 14%',
+  'top-center': '50% 10%',
+  center: '50% 48%',
+  bottom: '50% 88%',
+};
+
+const GLOW_POS_CSS: Record<GlowPosition, string> = {
+  'top-right': '84% 12%',
+  'top-left': '16% 12%',
+  center: '50% 44%',
+  bottom: '50% 88%',
+};
 
 interface StorySlideCardProps {
   slideNumber: 1 | 2 | 3;
@@ -45,9 +62,11 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
   const [imgError, setImgError] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
+  const slideImageUrl = getSlideImageUrl(product, slideNumber);
+
   useEffect(() => {
     setImgError(false);
-  }, [product.imageUrl]);
+  }, [slideImageUrl]);
 
   useEffect(() => {
     let active = true;
@@ -82,14 +101,75 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
   const safeBuyUrl = getSafeHttpUrl(product.buyUrl);
   const isBold = product.visualStyle === 'bold';
-  const t = product.slideTransforms?.[slideNumber] ?? DEFAULT_SLIDE_TRANSFORM;
+  const t = resolveSlideTransform(product.slideTransforms?.[slideNumber]);
+
+  const filterParts = [
+    `brightness(${t.brightness}%)`,
+    `contrast(${t.contrast}%)`,
+    `saturate(${t.saturation}%)`,
+  ];
+  if (t.warmth > 0) {
+    filterParts.push(`sepia(${Math.round(t.warmth * 0.55)}%)`);
+  } else if (t.warmth < 0) {
+    filterParts.push(`hue-rotate(${Math.round(t.warmth * 0.4)}deg)`);
+  }
 
   const imgStyle: React.CSSProperties = {
     transform: `translate(${t.offsetX * 0.45}%, ${t.offsetY * 0.45}%) scale(${t.zoom})`,
-    filter: `brightness(${t.brightness}%) contrast(${t.contrast}%)`,
+    filter: filterParts.join(' '),
   };
 
   const photoRadiusPx = Math.max(0, Math.min(36, t.radius));
+  const photoShadowCss =
+    t.shadowBlur > 0 && t.shadowOpacity > 0
+      ? `0 ${t.shadowOffsetY}px ${t.shadowBlur}px ${hexToRgba(
+          t.shadowColor,
+          t.shadowOpacity / 100
+        )}`
+      : undefined;
+
+  const renderPhotoOverlays = () => (
+    <>
+      {t.warmth !== 0 && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundColor:
+              t.warmth > 0
+                ? `rgba(255, 190, 95, ${((t.warmth / 45) * 0.14).toFixed(3)})`
+                : `rgba(155, 210, 255, ${((Math.abs(t.warmth) / 30) * 0.12).toFixed(3)})`,
+            mixBlendMode: t.warmth > 0 ? 'soft-light' : 'color',
+          }}
+        />
+      )}
+      {t.lightIntensity > 0 && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at ${LIGHT_POS_CSS[t.lightAngle]}, ${hexToRgba(
+              t.lightColor,
+              (t.lightIntensity / 100) * 0.72
+            )} 0%, ${hexToRgba(
+              t.lightColor,
+              (t.lightIntensity / 100) * 0.22
+            )} 42%, rgba(255,255,255,0) 78%)`,
+            mixBlendMode: 'screen',
+          }}
+        />
+      )}
+      {t.vignette > 0 && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 50% 50%, rgba(12,8,5,0) 40%, rgba(12,8,5,${(
+              (t.vignette / 100) *
+              0.82
+            ).toFixed(3)}) 100%)`,
+          }}
+        />
+      )}
+    </>
+  );
 
   const showBrandBlock =
     visibility.brand && (product.showBrandSignature || product.showEmeraldGem);
@@ -158,16 +238,18 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
       className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center"
       style={{ backgroundColor: theme.surface, color: theme.textSecondary }}
     >
-      {product.imageUrl ? (
+      {slideImageUrl ? (
         <ImageOff className="h-7 w-7 opacity-60" />
       ) : (
         <Coffee className="h-7 w-7 opacity-60" />
       )}
       <span className="text-[11px] font-medium">
-        {product.imageUrl ? 'تصویر بارگذاری نشد' : 'عکس محصول را بارگذاری کنید'}
+        {slideImageUrl ? 'تصویر بارگذاری نشد' : 'عکس محصول را بارگذاری کنید'}
       </span>
     </div>
   );
+
+  const glowAlpha = (theme.glowIntensity / 100) * (theme.isDark ? 0.48 : 0.72);
 
   return (
     <div
@@ -178,14 +260,28 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
         color: theme.textPrimary,
       }}
     >
-      {/* Subtle tonal glow */}
-      {visibility.background && theme.softGlow && (
+      {/* Customizable Ambient Studio Glow */}
+      {visibility.background && theme.softGlow && theme.glowIntensity > 0 && (
         <div
-          className="pointer-events-none absolute -top-12 -right-12 h-56 w-56 rounded-full"
+          className="pointer-events-none absolute inset-0"
           style={{
-            background: theme.isDark
-              ? 'radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 70%)'
-              : 'radial-gradient(circle, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 70%)',
+            background: `radial-gradient(circle at ${GLOW_POS_CSS[theme.glowPosition]}, ${hexToRgba(
+              theme.glowColor,
+              glowAlpha
+            )} 0%, ${hexToRgba(theme.glowColor, glowAlpha * 0.28)} 34%, rgba(255,255,255,0) 70%)`,
+          }}
+        />
+      )}
+
+      {/* Customizable Background Depth Vignette */}
+      {visibility.background && theme.bgVignette > 0 && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 50% 48%, rgba(12,8,5,0) 42%, rgba(12,8,5,${(
+              (theme.bgVignette / 100) *
+              0.72
+            ).toFixed(3)}) 100%)`,
           }}
         />
       )}
@@ -200,15 +296,18 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
       {onlyPhotoVisible ? (
         <div className="relative h-full w-full overflow-hidden">
-          {product.imageUrl && !imgError ? (
-            <img
-              src={product.imageUrl}
-              alt={product.name || 'تصویر محصول'}
-              referrerPolicy="no-referrer"
-              onError={() => setImgError(true)}
-              className="h-full w-full object-cover transition-transform duration-150"
-              style={imgStyle}
-            />
+          {slideImageUrl && !imgError ? (
+            <>
+              <img
+                src={slideImageUrl}
+                alt={product.name || 'تصویر محصول'}
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="h-full w-full object-cover transition-transform duration-150"
+                style={imgStyle}
+              />
+              {renderPhotoOverlays()}
+            </>
           ) : (
             renderFallbackArt()
           )}
@@ -231,17 +330,21 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                   style={{
                     borderRadius: `${photoRadiusPx}px`,
                     border: `1px solid ${theme.border}`,
+                    boxShadow: photoShadowCss,
                   }}
                 >
-                  {product.imageUrl && !imgError ? (
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name || 'تصویر محصول'}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgError(true)}
-                      className="h-full w-full object-cover transition-transform duration-150"
-                      style={imgStyle}
-                    />
+                  {slideImageUrl && !imgError ? (
+                    <>
+                      <img
+                        src={slideImageUrl}
+                        alt={product.name || 'تصویر محصول'}
+                        referrerPolicy="no-referrer"
+                        onError={() => setImgError(true)}
+                        className="h-full w-full object-cover transition-transform duration-150"
+                        style={imgStyle}
+                      />
+                      {renderPhotoOverlays()}
+                    </>
                   ) : (
                     renderFallbackArt()
                   )}
@@ -275,17 +378,21 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                   style={{
                     borderRadius: `${photoRadiusPx}px`,
                     border: `1px solid ${theme.border}`,
+                    boxShadow: photoShadowCss,
                   }}
                 >
-                  {product.imageUrl && !imgError ? (
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name || 'تصویر محصول'}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgError(true)}
-                      className="h-full w-full object-cover"
-                      style={imgStyle}
-                    />
+                  {slideImageUrl && !imgError ? (
+                    <>
+                      <img
+                        src={slideImageUrl}
+                        alt={product.name || 'تصویر محصول'}
+                        referrerPolicy="no-referrer"
+                        onError={() => setImgError(true)}
+                        className="h-full w-full object-cover"
+                        style={imgStyle}
+                      />
+                      {renderPhotoOverlays()}
+                    </>
                   ) : (
                     renderFallbackArt()
                   )}
@@ -397,17 +504,21 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                   style={{
                     borderRadius: `${photoRadiusPx}px`,
                     border: `1px solid ${theme.border}`,
+                    boxShadow: photoShadowCss,
                   }}
                 >
-                  {product.imageUrl && !imgError ? (
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name || 'تصویر محصول'}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgError(true)}
-                      className="h-full w-full object-cover"
-                      style={imgStyle}
-                    />
+                  {slideImageUrl && !imgError ? (
+                    <>
+                      <img
+                        src={slideImageUrl}
+                        alt={product.name || 'تصویر محصول'}
+                        referrerPolicy="no-referrer"
+                        onError={() => setImgError(true)}
+                        className="h-full w-full object-cover"
+                        style={imgStyle}
+                      />
+                      {renderPhotoOverlays()}
+                    </>
                   ) : (
                     renderFallbackArt()
                   )}

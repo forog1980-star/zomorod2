@@ -2,12 +2,14 @@ import QRCode from 'qrcode';
 import {
   ComputedSlideTheme,
   ComputedStoryPalette,
+  GlowPosition,
   LayerVisibilityConfig,
+  LightDirection,
   SlideImageTransform,
   StoryProduct,
 } from '../types/story';
-import { DEFAULT_SLIDE_TRANSFORM } from '../data/presets';
-import { getSlideTheme, mixHexColors } from './colorExtractor';
+import { getSlideImageUrl, resolveSlideTransform } from '../data/presets';
+import { getSlideTheme, hexToRgba, mixHexColors } from './colorExtractor';
 import {
   calculateDiscountPercent,
   formatToman,
@@ -268,6 +270,21 @@ function drawBrandSignature(
   ctx.restore();
 }
 
+const LIGHT_POS_RATIO: Record<LightDirection, [number, number]> = {
+  'top-right': [0.82, 0.14],
+  'top-left': [0.18, 0.14],
+  'top-center': [0.5, 0.1],
+  center: [0.5, 0.48],
+  bottom: [0.5, 0.88],
+};
+
+const GLOW_POS_RATIO: Record<GlowPosition, [number, number]> = {
+  'top-right': [0.84, 0.12],
+  'top-left': [0.16, 0.12],
+  center: [0.5, 0.44],
+  bottom: [0.5, 0.88],
+};
+
 function drawCoverImage(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -276,8 +293,23 @@ function drawCoverImage(
   w: number,
   h: number,
   radius: number,
-  t: SlideImageTransform
+  rawT: SlideImageTransform
 ) {
+  const t = resolveSlideTransform(rawT);
+
+  // Drop shadow behind rounded photo card (drawn before clipping)
+  if (t.shadowBlur > 0 && t.shadowOpacity > 0 && radius >= 0 && w < STORY_WIDTH) {
+    ctx.save();
+    ctx.shadowColor = hexToRgba(t.shadowColor, t.shadowOpacity / 100);
+    ctx.shadowBlur = t.shadowBlur * 2.8;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = t.shadowOffsetY * 2.8;
+    ctx.fillStyle = '#000000';
+    drawRoundedRect(ctx, x, y, w, h, radius);
+    ctx.fill();
+    ctx.restore();
+  }
+
   ctx.save();
   drawRoundedRect(ctx, x, y, w, h, radius);
   ctx.clip();
@@ -300,9 +332,62 @@ function drawCoverImage(
   const drawX = x + (w - drawW) / 2 + shiftX;
   const drawY = y + (h - drawH) / 2 + shiftY;
 
-  ctx.filter = `brightness(${t.brightness}%) contrast(${t.contrast}%)`;
+  const filterParts = [
+    `brightness(${t.brightness}%)`,
+    `contrast(${t.contrast}%)`,
+    `saturate(${t.saturation}%)`,
+  ];
+  if (t.warmth > 0) {
+    filterParts.push(`sepia(${Math.round(t.warmth * 0.55)}%)`);
+  } else if (t.warmth < 0) {
+    filterParts.push(`hue-rotate(${Math.round(t.warmth * 0.4)}deg)`);
+  }
+
+  ctx.filter = filterParts.join(' ');
   ctx.drawImage(img, drawX, drawY, drawW, drawH);
   ctx.filter = 'none';
+
+  // Warmth / coolness color wash
+  if (t.warmth !== 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = t.warmth > 0 ? 'soft-light' : 'color';
+    ctx.fillStyle =
+      t.warmth > 0
+        ? `rgba(255, 190, 95, ${((t.warmth / 45) * 0.14).toFixed(3)})`
+        : `rgba(155, 210, 255, ${((Math.abs(t.warmth) / 30) * 0.12).toFixed(3)})`;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  // Studio Spotlight / Light Beam overlay
+  if (t.lightIntensity > 0) {
+    const [rx, ry] = LIGHT_POS_RATIO[t.lightAngle] ?? [0.82, 0.14];
+    const lx = x + w * rx;
+    const ly = y + h * ry;
+    const rad = Math.max(w, h) * 0.82;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const spot = ctx.createRadialGradient(lx, ly, 12, lx, ly, rad);
+    spot.addColorStop(0, hexToRgba(t.lightColor, (t.lightIntensity / 100) * 0.72));
+    spot.addColorStop(0.44, hexToRgba(t.lightColor, (t.lightIntensity / 100) * 0.22));
+    spot.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  // Photo Edge Vignette
+  if (t.vignette > 0) {
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const outerR = Math.hypot(w / 2, h / 2);
+    const vig = ctx.createRadialGradient(cx, cy, outerR * 0.42, cx, cy, outerR);
+    vig.addColorStop(0, 'rgba(12, 8, 5, 0)');
+    vig.addColorStop(1, `rgba(12, 8, 5, ${((t.vignette / 100) * 0.82).toFixed(3)})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(x, y, w, h);
+  }
+
   ctx.restore();
 }
 
@@ -393,22 +478,38 @@ function drawBackgroundAndFrame(
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
 
-    if (theme.softGlow) {
+    if (theme.softGlow && theme.glowIntensity > 0) {
+      const [gxRatio, gyRatio] = GLOW_POS_RATIO[theme.glowPosition] ?? [0.84, 0.12];
+      const gx = STORY_WIDTH * gxRatio;
+      const gy = STORY_HEIGHT * gyRatio;
+      const glowAlpha =
+        (theme.glowIntensity / 100) * (theme.isDark ? 0.48 : 0.72);
       ctx.save();
-      const radial = ctx.createRadialGradient(
-        STORY_WIDTH * 0.8,
-        STORY_HEIGHT * 0.14,
-        40,
-        STORY_WIDTH * 0.8,
-        STORY_HEIGHT * 0.14,
-        720
-      );
-      radial.addColorStop(
-        0,
-        theme.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.36)'
-      );
+      const radial = ctx.createRadialGradient(gx, gy, 36, gx, gy, 880);
+      radial.addColorStop(0, hexToRgba(theme.glowColor, glowAlpha));
+      radial.addColorStop(0.38, hexToRgba(theme.glowColor, glowAlpha * 0.28));
       radial.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+      ctx.restore();
+    }
+
+    if (theme.bgVignette > 0) {
+      ctx.save();
+      const vig = ctx.createRadialGradient(
+        STORY_WIDTH * 0.5,
+        STORY_HEIGHT * 0.48,
+        STORY_WIDTH * 0.35,
+        STORY_WIDTH * 0.5,
+        STORY_HEIGHT * 0.48,
+        STORY_HEIGHT * 0.65
+      );
+      vig.addColorStop(0, 'rgba(12, 8, 5, 0)');
+      vig.addColorStop(
+        1,
+        `rgba(12, 8, 5, ${((theme.bgVignette / 100) * 0.72).toFixed(3)})`
+      );
+      ctx.fillStyle = vig;
       ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
       ctx.restore();
     }
@@ -443,8 +544,9 @@ export async function renderSlideToCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
 
-  const productImg = await loadImage(product.imageUrl);
-  const t = product.slideTransforms?.[slideNumber] ?? DEFAULT_SLIDE_TRANSFORM;
+  const slideImageSrc = getSlideImageUrl(product, slideNumber);
+  const productImg = await loadImage(slideImageSrc);
+  const t = resolveSlideTransform(product.slideTransforms?.[slideNumber]);
   const imgRadius = Math.round(Math.max(0, Math.min(36, t.radius)) * 2.8);
 
   const showBrandBlock =

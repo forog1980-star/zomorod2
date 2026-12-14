@@ -15,6 +15,10 @@ export type BrandPosition = 'top' | 'bottom';
 
 export type GradientType = 'linear' | 'radial';
 
+export type LightDirection = 'top-right' | 'top-left' | 'top-center' | 'center' | 'bottom';
+
+export type GlowPosition = 'top-right' | 'top-left' | 'center' | 'bottom';
+
 export interface SlideGradientConfig {
   enabled: boolean;
   type: GradientType;
@@ -25,6 +29,10 @@ export interface SlideGradientConfig {
   endColor: string;
   midpoint: number; // 15..85 (%)
   softGlow: boolean;
+  glowColor?: string;
+  glowIntensity?: number; // 0..85 (%)
+  glowPosition?: GlowPosition;
+  bgVignette?: number; // 0..65 (%)
 }
 
 export type SlideGradientMap = Record<1 | 2 | 3, SlideGradientConfig>;
@@ -58,9 +66,21 @@ export interface SlideImageTransform {
   brightness: number; // 70 to 135 (%)
   contrast: number; // 75 to 135 (%)
   radius: number; // 0 to 36 (px visual scale)
+  saturation: number; // 40 to 170 (%)
+  warmth: number; // -30 to 45
+  vignette: number; // 0 to 75 (%)
+  lightIntensity: number; // 0 to 80 (%)
+  lightAngle: LightDirection;
+  lightColor: string;
+  shadowBlur: number; // 0 to 48
+  shadowOpacity: number; // 0 to 80 (%)
+  shadowColor: string;
+  shadowOffsetY: number; // -18 to 32
 }
 
 export type SlideTransformMap = Record<1 | 2 | 3, SlideImageTransform>;
+
+export type SlideImageMap = Partial<Record<1 | 2 | 3, string>>;
 
 export interface ProductSpec {
   id: string;
@@ -74,6 +94,7 @@ export interface StoryProduct {
   subtitle: string;
   freshnessNote: string;
   imageUrl: string;
+  slideImages?: SlideImageMap;
   slideTransforms: SlideTransformMap;
   price: string; // clean English digits string e.g. "165000"
   originalPrice: string; // optional clean English digits string
@@ -115,6 +136,10 @@ export interface ComputedSlideTheme {
   gradientAngle: number;
   gradientMidpoint: number;
   softGlow: boolean;
+  glowColor: string;
+  glowIntensity: number;
+  glowPosition: GlowPosition;
+  bgVignette: number;
   surface: string;
   surfaceStrong: string;
   border: string;
