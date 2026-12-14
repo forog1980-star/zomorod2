@@ -6,8 +6,17 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const rawBase = process.env.VITE_BASE_PATH?.trim();
+  const base = rawBase
+    ? rawBase === './'
+      ? './'
+      : rawBase.endsWith('/')
+        ? rawBase
+        : `${rawBase}/`
+    : '/';
+
   return {
-    base: './',
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -21,7 +30,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: './',
+          id: base,
           name: 'کافه بیکری زمرد — استوری‌ساز',
           short_name: 'کافه زمرد',
           description:
@@ -29,26 +38,25 @@ export default defineConfig(() => {
           theme_color: '#174C3C',
           background_color: '#F5EBDD',
           display: 'standalone',
-          orientation: 'portrait-primary',
           dir: 'rtl',
           lang: 'fa',
-          scope: './',
-          start_url: './',
+          scope: base,
+          start_url: base,
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: `${base}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-512x512.png',
+              src: `${base}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-maskable-512x512.png',
+              src: `${base}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -60,6 +68,8 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
+          navigateFallback: `${base}index.html`,
+          navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
