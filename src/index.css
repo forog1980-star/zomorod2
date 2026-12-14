@@ -3,11 +3,27 @@
 @layer base {
   :root {
     font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
+    --ui-bg: #F2EFEA;
+    --ui-surface: #FFFFFF;
+    --ui-sidebar: #EDE7DF;
+    --ui-topbar: #174C3C;
+    --ui-primary: #174C3C;
+    --ui-primary-hover: #113B2E;
+    --ui-secondary: #B8794B;
+    --ui-secondary-strong: #A1653A;
+    --ui-text: #49382F;
+    --ui-muted: #73685E;
+    --ui-input-border: #DDD4C8;
+    --ui-active-bg: #DCE8DF;
+    --ui-divider: #E2DCD3;
+    --ui-track: #E3DDD4;
   }
 
   body {
     font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
     font-feature-settings: "tnum" 1;
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
   }
 }
 
@@ -19,7 +35,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle custom scrollbars for studio panels */
+/* Subtle custom scrollbars matching Emerald & Warm Gray palette */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -30,12 +46,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(23, 23, 21, 0.14);
+  background: rgba(73, 56, 47, 0.18);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(23, 23, 21, 0.28);
+  background: rgba(23, 76, 60, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

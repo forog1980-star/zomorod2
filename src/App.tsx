@@ -418,25 +418,25 @@ export default function App() {
   ];
 
   return (
-    <div dir="rtl" className="flex min-h-screen flex-col bg-[#F6F6F3] text-[#171715]">
-      {/* TOP BAR — Strict 3-Zone Contract */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-8 border-b border-stone-200 bg-white/95 px-5 backdrop-blur-sm lg:px-8">
+    <div dir="rtl" className="flex min-h-screen flex-col bg-[#F2EFEA] text-[#49382F]">
+      {/* TOP BAR — Strict 3-Zone Contract in Brand Emerald */}
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-8 border-b border-[#113B2E] bg-[#174C3C] px-5 text-white shadow-xs lg:px-8">
         <button
           type="button"
           onClick={() => setActiveView('story')}
-          className="text-base font-extrabold tracking-tight text-stone-900 whitespace-nowrap shrink-0"
+          className="text-base font-extrabold tracking-tight text-white transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
         >
           کافه بیکری زمرد
         </button>
 
-        <nav className="hidden items-center gap-7 text-xs font-semibold text-stone-600 md:flex">
+        <nav className="hidden items-center gap-7 text-xs font-semibold text-white/80 md:flex">
           <button
             type="button"
             onClick={() => setActiveView('story')}
             className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
               activeView === 'story'
-                ? 'border-b-2 border-stone-900 text-stone-900'
-                : 'hover:text-stone-900'
+                ? 'border-b-2 border-[#DCE8DF] text-white'
+                : 'hover:text-white'
             }`}
           >
             قالب‌های آماده
@@ -446,8 +446,8 @@ export default function App() {
             onClick={() => setActiveView('image-settings')}
             className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
               activeView === 'image-settings'
-                ? 'border-b-2 border-stone-900 text-stone-900'
-                : 'hover:text-stone-900'
+                ? 'border-b-2 border-[#DCE8DF] text-white'
+                : 'hover:text-white'
             }`}
           >
             تنظیمات تصویر
@@ -455,21 +455,21 @@ export default function App() {
           <button
             type="button"
             onClick={() => setPlayerState({ open: true, initialSlide: 1 })}
-            className="py-1 transition-colors hover:text-stone-900 whitespace-nowrap shrink-0"
+            className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
           >
             پخش استوری
           </button>
           <button
             type="button"
             onClick={() => setSuggestionsOpen(true)}
-            className="py-1 transition-colors hover:text-stone-900 whitespace-nowrap shrink-0"
+            className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
           >
             پیشنهاد محتوا
           </button>
           <button
             type="button"
             onClick={handleReset}
-            className="py-1 transition-colors hover:text-stone-900 whitespace-nowrap shrink-0"
+            className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
           >
             بازنشانی
           </button>
@@ -480,7 +480,7 @@ export default function App() {
             type="button"
             onClick={handleDownloadAll}
             disabled={downloadingTarget !== null}
-            className="flex h-10 items-center gap-2 rounded-lg bg-stone-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-60 whitespace-nowrap shrink-0"
+            className="flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-xs font-bold text-[#174C3C] shadow-xs transition-colors hover:bg-[#DCE8DF] disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
             {downloadingTarget === 'all' ? 'در حال ساخت تصاویر...' : 'دانلود هر ۳ اسلاید'}
@@ -489,14 +489,14 @@ export default function App() {
       </header>
 
       {/* Mobile Compact View Switcher (only visible below md breakpoint) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-stone-200 bg-white px-4 py-2 md:hidden">
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E2DCD3] bg-[#EDE7DF] px-4 py-2 md:hidden">
         <button
           type="button"
           onClick={() => setActiveView('story')}
           className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
             activeView === 'story'
-              ? 'bg-stone-900 text-white'
-              : 'bg-stone-100 text-stone-700'
+              ? 'bg-[#174C3C] text-white'
+              : 'border border-[#DDD4C8] bg-white text-[#49382F]'
           }`}
         >
           قالب‌های آماده
@@ -506,8 +506,8 @@ export default function App() {
           onClick={() => setActiveView('image-settings')}
           className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
             activeView === 'image-settings'
-              ? 'bg-stone-900 text-white'
-              : 'bg-stone-100 text-stone-700'
+              ? 'bg-[#174C3C] text-white'
+              : 'border border-[#DDD4C8] bg-white text-[#49382F]'
           }`}
         >
           تنظیمات تصویر
@@ -515,21 +515,21 @@ export default function App() {
         <button
           type="button"
           onClick={() => setPlayerState({ open: true, initialSlide: 1 })}
-          className="h-8 rounded-md bg-stone-100 px-3 text-xs font-semibold text-stone-700 whitespace-nowrap shrink-0"
+          className="h-8 rounded-md border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           پخش استوری
         </button>
         <button
           type="button"
           onClick={() => setSuggestionsOpen(true)}
-          className="h-8 rounded-md bg-stone-100 px-3 text-xs font-semibold text-stone-700 whitespace-nowrap shrink-0"
+          className="h-8 rounded-md border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           پیشنهاد محتوا
         </button>
         <button
           type="button"
           onClick={handleReset}
-          className="h-8 rounded-md bg-stone-100 px-3 text-xs font-semibold text-stone-700 whitespace-nowrap shrink-0"
+          className="h-8 rounded-md border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           بازنشانی
         </button>
@@ -571,13 +571,13 @@ export default function App() {
           <section className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 py-4 lg:overflow-hidden lg:px-7 xl:px-9">
             <div
               id="presets"
-              className="mb-3 flex shrink-0 flex-col gap-3 border-b border-stone-200/90 pb-3.5 sm:flex-row sm:items-center sm:justify-between"
+              className="mb-3 flex shrink-0 flex-col gap-3 border-b border-[#E2DCD3] pb-3.5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <h1 className="text-base font-extrabold tracking-tight text-stone-900 text-balance sm:text-lg">
+                <h1 className="text-base font-extrabold tracking-tight text-[#49382F] text-balance sm:text-lg">
                   استوری سه‌اسلایده محصول
                 </h1>
-                <p className="mt-0.5 text-[11px] text-stone-500">
+                <p className="mt-0.5 text-[11px] text-[#73685E]">
                   پیش‌نمایش فول‌فریم اسلایدها · برای ویرایش عکس، برند و استیکرها به تب «تنظیمات تصویر» بروید
                 </p>
               </div>
@@ -592,8 +592,8 @@ export default function App() {
                       onClick={() => handleApplyPreset(preset.id)}
                       className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         isActive
-                          ? 'bg-stone-900 text-white'
-                          : 'border border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50'
+                          ? 'bg-[#DCE8DF] text-[#174C3C] ring-1 ring-[#174C3C]/35'
+                          : 'border border-[#DDD4C8] bg-white text-[#49382F] hover:border-[#B8794B] hover:bg-[#F9F6F1]'
                       }`}
                     >
                       {preset.categoryTitle}
@@ -612,12 +612,12 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setActiveTab(slide.tab)}
-                          className="min-w-0 text-right transition-colors hover:text-stone-900"
+                          className="min-w-0 text-right transition-colors hover:text-[#174C3C]"
                         >
-                          <span className="block truncate text-xs font-bold text-stone-900">
+                          <span className="block truncate text-xs font-bold text-[#49382F]">
                             {slide.title}
                           </span>
-                          <span className="block truncate text-[10.5px] text-stone-500">
+                          <span className="block truncate text-[10.5px] text-[#73685E]">
                             {slide.role}
                           </span>
                         </button>
@@ -625,9 +625,9 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setSinglePreviewSlide(slide.num)}
-                          className="flex h-8 items-center gap-1 rounded-md border border-stone-200/80 bg-white px-2 text-[11px] font-semibold text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-900 whitespace-nowrap shrink-0"
+                          className="flex h-8 items-center gap-1 rounded-md border border-[#DDD4C8] bg-white px-2 text-[11px] font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] whitespace-nowrap shrink-0"
                         >
-                          <Eye className="h-3.5 w-3.5" />
+                          <Eye className="h-3.5 w-3.5 text-[#174C3C]" />
                           پیش‌نمایش
                         </button>
                       </div>
@@ -636,8 +636,8 @@ export default function App() {
                         onClick={() => setActiveTab(slide.tab)}
                         className={`group w-full cursor-pointer overflow-hidden rounded-[20px] shadow-sm ring-1 transition-all duration-150 ${
                           activeTab === slide.tab
-                            ? 'ring-2 ring-stone-900 ring-offset-2 ring-offset-[#F6F6F3]'
-                            : 'ring-black/10 hover:ring-stone-400'
+                            ? 'ring-2 ring-[#174C3C] ring-offset-2 ring-offset-[#F2EFEA]'
+                            : 'ring-[#49382F]/12 hover:ring-[#B8794B]'
                         }`}
                       >
                         <ResponsiveSlideFrame
@@ -651,9 +651,9 @@ export default function App() {
                         type="button"
                         onClick={() => handleDownloadSingle(slide.num)}
                         disabled={downloadingTarget !== null}
-                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-300 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap"
+                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:bg-[#DCE8DF]/50 hover:text-[#174C3C] disabled:opacity-50 whitespace-nowrap"
                       >
-                        <Download className="h-3.5 w-3.5" />
+                        <Download className="h-3.5 w-3.5 text-[#174C3C]" />
                         {downloadingTarget === slide.num
                           ? 'در حال ذخیره...'
                           : `دانلود اسلاید ${toPersianDigits(slide.num)} (PNG)`}
@@ -664,7 +664,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-stone-200/90 pt-3 text-xs text-stone-500">
+            <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-[#E2DCD3] pt-3 text-xs text-[#73685E]">
               <span
                 className="inline-block h-3.5 w-3.5 rounded-sm border border-black/15"
                 style={{ backgroundColor: storyPalette.slide1.bgStart }}
@@ -692,7 +692,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-5 z-50 rounded-lg bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
+          className="fixed bottom-5 left-5 z-50 rounded-lg bg-[#174C3C] px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
         >
           {feedbackMessage}
         </div>

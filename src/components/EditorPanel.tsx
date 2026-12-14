@@ -115,10 +115,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   ];
 
   return (
-    <div className="flex h-full flex-col border-l border-stone-200/90 bg-white">
+    <div className="flex h-full flex-col border-l border-[#E2DCD3] bg-[#EDE7DF]">
       {/* 3-Step Tab Navigation */}
-      <div className="border-b border-stone-200 px-4 pt-4 pb-3">
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
+      <div className="border-b border-[#E2DCD3] px-4 pt-4 pb-3">
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E1DAD0] p-1">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -128,8 +128,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 onClick={() => onTabChange(tab.id)}
                 className={`flex h-9 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-white text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-white text-[#174C3C] shadow-xs'
+                    : 'text-[#73685E] hover:text-[#49382F]'
                 }`}
               >
                 {tab.icon}
@@ -150,13 +150,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             {/* Category Selector + Add Custom Category */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <label className="text-xs font-semibold text-stone-700">
+                <label className="text-xs font-bold text-[#49382F]">
                   دسته‌بندی محصول
                 </label>
                 <button
                   type="button"
                   onClick={() => setAddingCategory((v) => !v)}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-stone-600 transition-colors hover:text-stone-900 whitespace-nowrap"
+                  className="flex items-center gap-1 text-[11px] font-semibold text-[#174C3C] transition-colors hover:text-[#113B2E] whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   افزودن دسته‌بندی
@@ -173,12 +173,12 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       if (e.key === 'Enter') handleConfirmNewCategory();
                     }}
                     placeholder="مثلاً: شیرینی خشک، صبحانه، دسر..."
-                    className="h-9 flex-1 rounded-lg border border-stone-300 bg-white px-2.5 text-xs text-stone-900 outline-none focus:border-stone-900"
+                    className="h-9 flex-1 rounded-lg border border-[#DDD4C8] bg-white px-2.5 text-xs text-[#49382F] outline-none focus:border-[#174C3C]"
                   />
                   <button
                     type="button"
                     onClick={handleConfirmNewCategory}
-                    className="h-9 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white hover:bg-stone-800 whitespace-nowrap"
+                    className="h-9 rounded-lg bg-[#174C3C] px-3 text-xs font-semibold text-white hover:bg-[#113B2E] whitespace-nowrap"
                   >
                     ثبت
                   </button>
@@ -189,7 +189,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       setNewCategoryLabel('');
                     }}
                     aria-label="لغو"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-500 hover:bg-stone-100"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DDD4C8] bg-white text-[#73685E] hover:bg-[#F7F4EF]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -206,8 +206,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         onClick={() => updateField('category', cat.id)}
                         className={`h-10 w-full rounded-lg border px-3 text-xs font-semibold transition-colors truncate ${
                           selected
-                            ? 'border-stone-900 bg-stone-900 text-white'
-                            : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50'
+                            ? 'border-[#174C3C] bg-[#DCE8DF] text-[#174C3C]'
+                            : 'border-[#DDD4C8] bg-white text-[#49382F] hover:border-[#B8794B] hover:bg-[#FAF7F2]'
                         } ${cat.isCustom ? 'pl-8' : ''}`}
                       >
                         {cat.label}
@@ -222,8 +222,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                           aria-label={`حذف دسته ${cat.label}`}
                           className={`absolute left-1.5 flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
                             selected
-                              ? 'text-white/75 hover:bg-white/20 hover:text-white'
-                              : 'text-stone-400 hover:bg-stone-200 hover:text-red-600'
+                              ? 'text-[#174C3C]/75 hover:bg-[#174C3C]/10 hover:text-[#174C3C]'
+                              : 'text-[#73685E] hover:bg-[#EDE7DF] hover:text-red-700'
                           }`}
                         >
                           <X className="h-3 w-3" />
@@ -236,10 +236,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             </div>
 
             {/* Product Name */}
-            <div className="border-t border-stone-200 pt-5">
+            <div className="border-t border-[#E2DCD3] pt-5">
               <label
                 htmlFor="product-name"
-                className="mb-1.5 block text-xs font-semibold text-stone-700"
+                className="mb-1.5 block text-xs font-bold text-[#49382F]"
               >
                 نام محصول (نمایش در اسلاید اول و دوم)
               </label>
@@ -249,13 +249,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 value={product.name}
                 onChange={(e) => updateField('name', e.target.value)}
                 placeholder="مثلاً: نان ساوردو روستایی و کروسان کره"
-                className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-sm font-medium text-stone-900 outline-none transition-colors focus:border-stone-900"
+                className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-sm font-medium text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
               />
             </div>
 
             {/* Minimal Photo Summary & Shortcut to Full Image Settings Tab */}
-            <div className="border-t border-stone-200 pt-5">
-              <span className="mb-2 block text-xs font-semibold text-stone-700">
+            <div className="border-t border-[#E2DCD3] pt-5">
+              <span className="mb-2 block text-xs font-bold text-[#49382F]">
                 تصویر و ظاهر استوری
               </span>
 
@@ -267,8 +267,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 className="hidden"
               />
 
-              <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-stone-200">
+              <div className="flex items-center gap-3 rounded-xl border border-[#DDD4C8] bg-white p-3 shadow-2xs">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#E3DDD4]">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -277,7 +277,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-stone-500">
+                    <div className="flex h-full w-full items-center justify-center text-[#73685E]">
                       <Upload className="h-5 w-5" />
                     </div>
                   )}
@@ -287,7 +287,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-400 whitespace-nowrap"
+                    className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-[#B8794B] bg-[#FAF6F0] px-3 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap"
                   >
                     <Upload className="h-3.5 w-3.5" />
                     تعویض سریع عکس
@@ -296,7 +296,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <button
                     type="button"
                     onClick={onOpenImageSettings}
-                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-stone-800 whitespace-nowrap"
+                    className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#174C3C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] whitespace-nowrap"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">تنظیمات تصویر، برند و رنگ</span>
@@ -317,7 +317,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <div>
                   <label
                     htmlFor="product-price"
-                    className="mb-1.5 block text-xs font-semibold text-stone-700"
+                    className="mb-1.5 block text-xs font-bold text-[#49382F]"
                   >
                     قیمت فروش (تومان)
                   </label>
@@ -331,9 +331,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       updateField('price', cleanNumericInput(e.target.value))
                     }
                     placeholder="۱۶۵,۰۰۰"
-                    className="tabular-fa h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-left text-sm font-bold text-stone-900 outline-none transition-colors focus:border-stone-900"
+                    className="tabular-fa h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-left text-sm font-bold text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                   />
-                  <p className="tabular-fa mt-1 text-[11px] text-stone-500">
+                  <p className="tabular-fa mt-1 text-[11px] text-[#73685E]">
                     {formatToman(product.price)} تومان
                   </p>
                 </div>
@@ -341,7 +341,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <div>
                   <label
                     htmlFor="product-original-price"
-                    className="mb-1.5 block text-xs font-semibold text-stone-700"
+                    className="mb-1.5 block text-xs font-bold text-[#49382F]"
                   >
                     قیمت قبل تخفیف (اختیاری)
                   </label>
@@ -358,7 +358,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       )
                     }
                     placeholder="۱۹۰,۰۰۰"
-                    className="tabular-fa h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-left text-sm font-medium text-stone-900 outline-none transition-colors focus:border-stone-900"
+                    className="tabular-fa h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-left text-sm font-medium text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                   />
                 </div>
               </div>
@@ -366,7 +366,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               <div>
                 <label
                   htmlFor="product-unit"
-                  className="mb-1.5 block text-xs font-semibold text-stone-700"
+                  className="mb-1.5 block text-xs font-bold text-[#49382F]"
                 >
                   وزن یا اندازه سرو (زیر نام محصول)
                 </label>
@@ -376,14 +376,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   value={product.unitLabel}
                   onChange={(e) => updateField('unitLabel', e.target.value)}
                   placeholder="مثلاً: هر قرص ۵۰۰ گرمی / هر اسلایس ۱۸۰ گرمی"
-                  className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs text-stone-900 outline-none transition-colors focus:border-stone-900"
+                  className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="product-price-note"
-                  className="mb-1.5 block text-xs font-semibold text-stone-700"
+                  className="mb-1.5 block text-xs font-bold text-[#49382F]"
                 >
                   توضیح اختیاری زیر قیمت (خالی = خلوت)
                 </label>
@@ -393,36 +393,36 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   value={product.priceNote}
                   onChange={(e) => updateField('priceNote', e.target.value)}
                   placeholder="در صورت نیاز یادداشت کوتاه بنویسید..."
-                  className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs text-stone-900 outline-none transition-colors focus:border-stone-900"
+                  className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                 />
               </div>
             </div>
 
             {/* Optional Technical Specs Toggle */}
-            <div className="border-t border-stone-200 pt-5">
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-stone-50/70 px-3.5 py-2.5">
-                <span className="text-xs font-semibold text-stone-800">
+            <div className="border-t border-[#E2DCD3] pt-5">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-white px-3.5 py-2.5">
+                <span className="text-xs font-semibold text-[#49382F]">
                   نمایش مشخصات فنی در اسلاید دوم (اختیاری)
                 </span>
                 <input
                   type="checkbox"
                   checked={product.showSpecs}
                   onChange={(e) => updateField('showSpecs', e.target.checked)}
-                  className="h-4 w-4 cursor-pointer accent-stone-900"
+                  className="h-4 w-4 cursor-pointer accent-[#174C3C]"
                 />
               </label>
 
               {product.showSpecs && (
                 <div className="mt-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-stone-900">
+                    <span className="text-xs font-bold text-[#49382F]">
                       ردیف‌های مشخصات (حداکثر ۴ مورد)
                     </span>
                     <button
                       type="button"
                       onClick={() => handleAddSpec()}
                       disabled={product.specs.length >= 4}
-                      className="flex h-8 items-center gap-1 rounded-md bg-stone-100 px-2.5 text-[11px] font-semibold text-stone-800 transition-colors hover:bg-stone-200 disabled:opacity-40 whitespace-nowrap"
+                      className="flex h-8 items-center gap-1 rounded-md bg-[#DCE8DF] px-2.5 text-[11px] font-semibold text-[#174C3C] transition-colors hover:bg-[#CCE0D1] disabled:opacity-40 whitespace-nowrap"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       افزودن ردیف
@@ -439,7 +439,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                             handleSpecChange(spec.id, 'label', e.target.value)
                           }
                           placeholder="عنوان"
-                          className="h-9 w-[40%] rounded-lg border border-stone-200 bg-white px-2.5 text-xs text-stone-900 outline-none focus:border-stone-900"
+                          className="h-9 w-[40%] rounded-lg border border-[#DDD4C8] bg-white px-2.5 text-xs text-[#49382F] outline-none focus:border-[#174C3C]"
                         />
                         <input
                           type="text"
@@ -448,13 +448,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                             handleSpecChange(spec.id, 'value', e.target.value)
                           }
                           placeholder="مقدار"
-                          className="h-9 flex-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-900 outline-none focus:border-stone-900"
+                          className="h-9 flex-1 rounded-lg border border-[#DDD4C8] bg-white px-2.5 text-xs font-medium text-[#49382F] outline-none focus:border-[#174C3C]"
                         />
                         <button
                           type="button"
                           onClick={() => handleRemoveSpec(spec.id)}
                           aria-label="حذف مشخصه"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-stone-400 transition-colors hover:bg-stone-100 hover:text-red-600"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#73685E] transition-colors hover:bg-white hover:text-red-700"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -463,7 +463,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </div>
 
                   <div>
-                    <p className="mb-2 text-[11px] font-medium text-stone-500">
+                    <p className="mb-2 text-[11px] font-medium text-[#73685E]">
                       پیشنهاد سریع برای «{getCategoryLabel(product.category, categories)}»:
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -473,7 +473,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                           type="button"
                           onClick={() => handleAddSpec(qs.label, qs.value)}
                           disabled={product.specs.length >= 4}
-                          className="h-8 rounded-md border border-stone-200 bg-stone-50 px-2.5 text-[11px] font-medium text-stone-700 transition-colors hover:border-stone-400 hover:bg-white disabled:opacity-40 whitespace-nowrap"
+                          className="h-8 rounded-md border border-[#DDD4C8] bg-white px-2.5 text-[11px] font-medium text-[#49382F] transition-colors hover:border-[#174C3C] hover:text-[#174C3C] disabled:opacity-40 whitespace-nowrap"
                         >
                           + {qs.label}
                         </button>
@@ -495,7 +495,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               <div>
                 <label
                   htmlFor="buy-url"
-                  className="mb-1.5 block text-xs font-semibold text-stone-700"
+                  className="mb-1.5 block text-xs font-bold text-[#49382F]"
                 >
                   لینک صفحه سفارش (با کلیک روی دکمه باز می‌شود)
                 </label>
@@ -506,14 +506,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   value={product.buyUrl}
                   onChange={(e) => updateField('buyUrl', e.target.value)}
                   placeholder="https://yourbakery.ir/order"
-                  className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-left text-xs text-stone-900 outline-none transition-colors focus:border-stone-900"
+                  className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-left text-xs text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="link-sticker-label"
-                  className="mb-1.5 block text-xs font-semibold text-stone-700"
+                  className="mb-1.5 block text-xs font-bold text-[#49382F]"
                 >
                   متن دکمه سفارش
                 </label>
@@ -523,14 +523,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   value={product.linkStickerLabel}
                   onChange={(e) => updateField('linkStickerLabel', e.target.value)}
                   placeholder="سفارش آنلاین"
-                  className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs text-stone-900 outline-none transition-colors focus:border-stone-900"
+                  className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="cta-headline"
-                  className="mb-1.5 block text-xs font-semibold text-stone-700"
+                  className="mb-1.5 block text-xs font-bold text-[#49382F]"
                 >
                   تیتر دعوت به خرید (اسلاید ۳)
                 </label>
@@ -540,14 +540,14 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   value={product.ctaHeadline}
                   onChange={(e) => updateField('ctaHeadline', e.target.value)}
                   placeholder="همین حالا گرم و تازه سفارش دهید"
-                  className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs text-stone-900 outline-none transition-colors focus:border-stone-900"
+                  className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="cta-subtext"
-                  className="mb-1.5 block text-xs font-semibold text-stone-700"
+                  className="mb-1.5 block text-xs font-bold text-[#49382F]"
                 >
                   توضیح ارسال یا خرید (اختیاری)
                 </label>
@@ -557,19 +557,19 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   value={product.ctaSubtext}
                   onChange={(e) => updateField('ctaSubtext', e.target.value)}
                   placeholder="ارسال سریع و تازه تا درب منزل"
-                  className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs text-stone-900 outline-none transition-colors focus:border-stone-900"
+                  className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs text-[#49382F] outline-none transition-colors focus:border-[#174C3C]"
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-stone-50/70 px-3.5 py-2.5">
-                <span className="text-xs font-semibold text-stone-800">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-white px-3.5 py-2.5">
+                <span className="text-xs font-semibold text-[#49382F]">
                   نمایش کد QR قابل اسکن در اسلاید سوم (اختیاری)
                 </span>
                 <input
                   type="checkbox"
                   checked={product.showQrCode}
                   onChange={(e) => updateField('showQrCode', e.target.checked)}
-                  className="h-4 w-4 cursor-pointer accent-stone-900"
+                  className="h-4 w-4 cursor-pointer accent-[#174C3C]"
                 />
               </label>
 
@@ -577,7 +577,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <div>
                   <label
                     htmlFor="delivery-note"
-                    className="mb-1.5 block text-xs font-semibold text-stone-700"
+                    className="mb-1.5 block text-xs font-bold text-[#49382F]"
                   >
                     توضیح کنار کد QR
                   </label>
@@ -587,17 +587,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     value={product.deliveryNote}
                     onChange={(e) => updateField('deliveryNote', e.target.value)}
                     placeholder="دوربین گوشی را بگیرید یا روی دکمه بالا بزنید"
-                    className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs text-stone-900 outline-none focus:border-stone-900"
+                    className="h-10 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs text-[#49382F] outline-none focus:border-[#174C3C]"
                   />
                 </div>
               )}
             </div>
 
-            <div className="border-t border-stone-200 pt-5">
-              <label className="mb-2 block text-xs font-bold text-stone-900">
+            <div className="border-t border-[#E2DCD3] pt-5">
+              <label className="mb-2 block text-xs font-bold text-[#49382F]">
                 سبک فونت و قاب
               </label>
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E1DAD0] p-1">
                 {styles.map((st) => (
                   <button
                     key={st.id}
@@ -605,8 +605,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     onClick={() => updateField('visualStyle', st.id)}
                     className={`h-9 rounded-md px-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       product.visualStyle === st.id
-                        ? 'bg-white text-stone-900 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
+                        ? 'bg-white text-[#174C3C] shadow-xs'
+                        : 'text-[#73685E] hover:text-[#49382F]'
                     }`}
                   >
                     {st.label}
@@ -619,7 +619,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       </div>
 
       {/* Bottom Step Navigation */}
-      <div className="flex items-center justify-between border-t border-stone-200 bg-stone-50/70 px-5 py-3">
+      <div className="flex items-center justify-between border-t border-[#E2DCD3] bg-[#E6DFD5] px-5 py-3">
         <button
           type="button"
           onClick={() =>
@@ -628,12 +628,12 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             )
           }
           disabled={activeTab === 'intro'}
-          className="h-9 rounded-lg px-3 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-200/70 hover:text-stone-900 disabled:opacity-35 whitespace-nowrap"
+          className="h-9 rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] disabled:opacity-40 whitespace-nowrap"
         >
           مرحله قبل
         </button>
 
-        <span className="tabular-fa text-[11px] font-medium text-stone-500">
+        <span className="tabular-fa text-[11px] font-semibold text-[#73685E]">
           مرحله {activeTab === 'intro' ? '۱' : activeTab === 'price' ? '۲' : '۳'} از ۳
         </span>
 
@@ -645,7 +645,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             )
           }
           disabled={activeTab === 'link'}
-          className="h-9 rounded-lg bg-stone-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-35 whitespace-nowrap"
+          className="h-9 rounded-lg bg-[#174C3C] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] disabled:opacity-40 whitespace-nowrap"
         >
           مرحله بعد
         </button>

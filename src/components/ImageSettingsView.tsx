@@ -390,20 +390,20 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   return (
     <div className="flex flex-1 flex-col-reverse md:flex-row md:items-start">
       {/* Right Column (RTL): Naturally Scrollable Image, Brand, Stickers & Color Controls */}
-      <section className="w-full shrink-0 border-t border-stone-200/90 bg-white px-5 py-5 md:w-[390px] md:border-t-0 md:border-l lg:w-[440px] xl:w-[480px]">
-        <div className="mb-5 flex items-center justify-between gap-3 border-b border-stone-200 pb-4">
+      <section className="w-full shrink-0 border-t border-[#E2DCD3] bg-[#EDE7DF] px-5 py-5 md:w-[390px] md:border-t-0 md:border-l lg:w-[440px] xl:w-[480px]">
+        <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#E2DCD3] pb-4">
           <div>
-            <h1 className="text-sm font-extrabold text-stone-900">
+            <h1 className="text-sm font-extrabold text-[#49382F]">
               تنظیمات تصویر، برند و عناصر بصری
             </h1>
-            <p className="mt-0.5 text-[11px] text-stone-500">
+            <p className="mt-0.5 text-[11px] text-[#73685E]">
               بارگذاری عکس، کادر مستقل هر اسلاید، امضای برند، استیکرها و رنگ‌بندی
             </p>
           </div>
           <button
             type="button"
             onClick={onBackToStory}
-            className="flex h-8 items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 text-[11px] font-semibold text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-900 whitespace-nowrap shrink-0"
+            className="flex h-8 items-center gap-1 rounded-lg border border-[#B8794B] bg-white px-2.5 text-[11px] font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
           >
             <ArrowRight className="h-3.5 w-3.5" />
             نمای استوری
@@ -414,10 +414,10 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
           {/* 1. Image Upload & Per-Slide Independent Framing */}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <label className="text-xs font-bold text-stone-900">
+              <label className="text-xs font-bold text-[#49382F]">
                 ۱. بارگذاری عکس و تنظیم مستقل اسلاید ۱، ۲ و ۳
               </label>
-              <span className="text-[11px] text-stone-400">
+              <span className="text-[11px] text-[#897B6D]">
                 رنگ‌ها خودکار استخراج می‌شوند
               </span>
             </div>
@@ -448,11 +448,11 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               }}
               className={`flex cursor-pointer items-center gap-3.5 rounded-xl border border-dashed p-3.5 transition-colors ${
                 isDragging
-                  ? 'border-stone-900 bg-stone-100'
-                  : 'border-stone-300 bg-stone-50/70 hover:border-stone-400 hover:bg-stone-50'
+                  ? 'border-[#174C3C] bg-[#E5DFD6]'
+                  : 'border-[#DDD4C8] bg-[#F7F4EF] hover:border-[#B8794B] hover:bg-[#F7F4EF]'
               }`}
             >
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-stone-200">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#E1DAD0]">
                 {product.imageUrl ? (
                   <img
                     src={product.imageUrl}
@@ -461,25 +461,25 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-stone-500">
+                  <div className="flex h-full w-full items-center justify-center text-[#73685E]">
                     <Upload className="h-5 w-5" />
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1 text-right">
-                <p className="text-xs font-bold text-stone-900">
+                <p className="text-xs font-bold text-[#49382F]">
                   بارگذاری عکس جدید از گوشی یا کامپیوتر
                 </p>
-                <p className="mt-0.5 text-[11px] text-stone-500">
+                <p className="mt-0.5 text-[11px] text-[#73685E]">
                   کلیک کنید یا فایل تصویر (JPG, PNG, WebP) را اینجا بکشید
                 </p>
               </div>
             </div>
 
             {/* Per-Slide Independent Framing */}
-            <div className="mt-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3.5">
+            <div className="mt-3 rounded-xl border border-[#DDD4C8] bg-[#F7F4EF] p-3.5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="grid flex-1 grid-cols-3 gap-1 rounded-lg bg-stone-200/70 p-0.5">
+                <div className="grid flex-1 grid-cols-3 gap-1 rounded-lg bg-[#E1DAD0] p-0.5">
                   {([1, 2, 3] as const).map((sNum) => (
                     <button
                       key={sNum}
@@ -487,8 +487,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       onClick={() => handleSelectFramingSlide(sNum)}
                       className={`h-7 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
                         framingSlide === sNum
-                          ? 'bg-white text-stone-900 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
+                          ? 'bg-white text-[#49382F] shadow-xs'
+                          : 'text-[#73685E] hover:text-[#49382F]'
                       }`}
                     >
                       اسلاید {toPersianDigits(sNum)}
@@ -499,7 +499,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   type="button"
                   onClick={() => resetSlideTransform(framingSlide)}
                   title="بازنشانی کادر این اسلاید"
-                  className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-stone-500 transition-colors hover:bg-stone-200/70 hover:text-stone-900 whitespace-nowrap"
+                  className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-[#73685E] transition-colors hover:bg-[#E1DAD0] hover:text-[#49382F] whitespace-nowrap"
                 >
                   <RotateCcw className="h-3 w-3" />
                   پیش‌فرض
@@ -508,9 +508,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>بزرگ‌نمایی</span>
-                    <span className="tabular-fa font-semibold text-stone-800">
+                    <span className="tabular-fa font-semibold text-[#49382F]">
                       {toPersianDigits(Math.round(currentTransform.zoom * 100))}٪
                     </span>
                   </div>
@@ -525,14 +525,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         zoom: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>گردی گوشه‌ها</span>
-                    <span className="tabular-fa font-semibold text-stone-800">
+                    <span className="tabular-fa font-semibold text-[#49382F]">
                       {toPersianDigits(currentTransform.radius)}
                     </span>
                   </div>
@@ -547,14 +547,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         radius: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>چپ و راست</span>
-                    <span className="tabular-fa font-semibold text-stone-800">
+                    <span className="tabular-fa font-semibold text-[#49382F]">
                       {toPersianDigits(currentTransform.offsetX)}
                     </span>
                   </div>
@@ -569,14 +569,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         offsetX: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>بالا و پایین</span>
-                    <span className="tabular-fa font-semibold text-stone-800">
+                    <span className="tabular-fa font-semibold text-[#49382F]">
                       {toPersianDigits(currentTransform.offsetY)}
                     </span>
                   </div>
@@ -591,14 +591,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         offsetY: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>روشنایی</span>
-                    <span className="tabular-fa font-semibold text-stone-800">
+                    <span className="tabular-fa font-semibold text-[#49382F]">
                       {toPersianDigits(currentTransform.brightness)}٪
                     </span>
                   </div>
@@ -613,14 +613,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         brightness: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>کنتراست</span>
-                    <span className="tabular-fa font-semibold text-stone-800">
+                    <span className="tabular-fa font-semibold text-[#49382F]">
                       {toPersianDigits(currentTransform.contrast)}٪
                     </span>
                   </div>
@@ -635,7 +635,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         contrast: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
               </div>
@@ -643,21 +643,21 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
           </div>
 
           {/* 2. Product Name & Brand Signature (کافه بیکری زمرد) */}
-          <div className="space-y-3.5 border-t border-stone-200 pt-6">
+          <div className="space-y-3.5 border-t border-[#DDD4C8] pt-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <EmeraldGem size={16} />
-                <span className="text-xs font-bold text-stone-900">
+                <span className="text-xs font-bold text-[#49382F]">
                   ۲. نام محصول و امضای برند
                 </span>
               </div>
-              <span className="text-[11px] text-stone-400">اختیاری</span>
+              <span className="text-[11px] text-[#897B6D]">اختیاری</span>
             </div>
 
             <div>
               <label
                 htmlFor="studio-product-name"
-                className="mb-1 block text-[11px] font-medium text-stone-600"
+                className="mb-1 block text-[11px] font-medium text-[#73685E]"
               >
                 نام محصول روی استوری
               </label>
@@ -667,13 +667,13 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 value={product.name}
                 onChange={(e) => updateField('name', e.target.value)}
                 placeholder="مثلاً: نان ساوردو روستایی و کروسان کره"
-                className="h-9 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-900 outline-none focus:border-stone-900"
+                className="h-9 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] outline-none focus:border-[#174C3C]"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-stone-50/70 px-3 py-2">
-                <span className="text-xs font-semibold text-stone-800">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-[#F7F4EF] px-3 py-2">
+                <span className="text-xs font-semibold text-[#49382F]">
                   نمایش نام «کافه بیکری زمرد» روی استوری
                 </span>
                 <input
@@ -682,12 +682,12 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   onChange={(e) =>
                     updateField('showBrandSignature', e.target.checked)
                   }
-                  className="h-4 w-4 cursor-pointer accent-stone-900"
+                  className="h-4 w-4 cursor-pointer accent-[#174C3C]"
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-stone-50/70 px-3 py-2">
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-800">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-[#F7F4EF] px-3 py-2">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#49382F]">
                   <EmeraldGem size={14} />
                   نمایش نشان زمرد کنار عنوان
                 </span>
@@ -697,7 +697,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   onChange={(e) =>
                     updateField('showEmeraldGem', e.target.checked)
                   }
-                  className="h-4 w-4 cursor-pointer accent-stone-900"
+                  className="h-4 w-4 cursor-pointer accent-[#174C3C]"
                 />
               </label>
             </div>
@@ -705,17 +705,17 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             {(product.showBrandSignature || product.showEmeraldGem) && (
               <div className="space-y-2.5 pt-1">
                 <div>
-                  <span className="mb-1.5 block text-[11px] font-medium text-stone-500">
+                  <span className="mb-1.5 block text-[11px] font-medium text-[#73685E]">
                     محل قرارگیری امضای برند
                   </span>
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-stone-100 p-1">
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E5DFD6] p-1">
                     <button
                       type="button"
                       onClick={() => updateField('brandPosition', 'top')}
                       className={`h-8 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                         product.brandPosition === 'top'
-                          ? 'bg-white text-stone-900 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
+                          ? 'bg-white text-[#49382F] shadow-xs'
+                          : 'text-[#73685E] hover:text-[#49382F]'
                       }`}
                     >
                       بالای تصویر
@@ -725,8 +725,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       onClick={() => updateField('brandPosition', 'bottom')}
                       className={`h-8 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                         product.brandPosition === 'bottom'
-                          ? 'bg-white text-stone-900 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
+                          ? 'bg-white text-[#49382F] shadow-xs'
+                          : 'text-[#73685E] hover:text-[#49382F]'
                       }`}
                     >
                       پایین تصویر
@@ -738,7 +738,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   <div>
                     <label
                       htmlFor="studio-brand-name"
-                      className="mb-1 block text-[11px] font-medium text-stone-500"
+                      className="mb-1 block text-[11px] font-medium text-[#73685E]"
                     >
                       متن امضای برند
                     </label>
@@ -748,7 +748,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       value={product.shopName}
                       onChange={(e) => updateField('shopName', e.target.value)}
                       placeholder="کافه بیکری زمرد"
-                      className="h-9 w-full rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-stone-900 outline-none focus:border-stone-900"
+                      className="h-9 w-full rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] outline-none focus:border-[#174C3C]"
                     />
                   </div>
                 )}
@@ -757,13 +757,13 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
           </div>
 
           {/* 3. Visual Elements & Decorative Stickers */}
-          <div className="space-y-3 border-t border-stone-200 pt-6">
+          <div className="space-y-3 border-t border-[#DDD4C8] pt-6">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <span className="block text-xs font-bold text-stone-900">
+                <span className="block text-xs font-bold text-[#49382F]">
                   ۳. عناصر بصری و استیکرهای تزئینی
                 </span>
-                <span className="text-[11px] text-stone-500">
+                <span className="text-[11px] text-[#73685E]">
                   سنگ زمرد و المان‌های گرافیکی نان و قهوه
                 </span>
               </div>
@@ -771,7 +771,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={handleClearAllStickers}
-                  className="text-[11px] font-medium text-stone-500 transition-colors hover:text-red-600 whitespace-nowrap"
+                  className="text-[11px] font-medium text-[#73685E] transition-colors hover:text-red-600 whitespace-nowrap"
                 >
                   خاموش کردن همه
                 </button>
@@ -790,10 +790,10 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                     onClick={() => handleToggleStickerKind(meta.kind)}
                     className={`relative flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition-colors ${
                       isFocused
-                        ? 'border-stone-900 bg-stone-900/5 ring-1 ring-stone-900'
+                        ? 'border-[#174C3C] bg-[#DCE8DF]/65 ring-1 ring-[#174C3C]'
                         : isActive
                         ? 'border-emerald-700/50 bg-emerald-50/40'
-                        : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50'
+                        : 'border-[#DDD4C8] bg-white hover:border-[#DDD4C8] hover:bg-[#F7F4EF]'
                     }`}
                   >
                     {isActive && (
@@ -805,7 +805,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       </span>
                     )}
                     <StickerGraphic kind={meta.kind} size={38} />
-                    <span className="line-clamp-1 text-[10.5px] font-semibold text-stone-800">
+                    <span className="line-clamp-1 text-[10.5px] font-semibold text-[#49382F]">
                       {meta.label}
                     </span>
                   </button>
@@ -814,7 +814,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             </div>
 
             {selectedSticker && (
-              <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+              <div className="space-y-3 rounded-xl border border-[#DDD4C8] bg-[#F7F4EF] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <StickerGraphic
@@ -823,10 +823,10 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       className="shrink-0"
                     />
                     <div className="min-w-0">
-                      <span className="block truncate text-xs font-bold text-stone-900">
+                      <span className="block truncate text-xs font-bold text-[#49382F]">
                         {getStickerMeta(selectedSticker.kind).label}
                       </span>
-                      <span className="text-[10.5px] text-stone-500">
+                      <span className="text-[10.5px] text-[#73685E]">
                         {getStickerMeta(selectedSticker.kind).groupLabel}
                       </span>
                     </div>
@@ -838,7 +838,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         enabled: false,
                       })
                     }
-                    className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-stone-500 hover:bg-stone-200/70 hover:text-red-700 whitespace-nowrap"
+                    className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-[#73685E] hover:bg-[#E1DAD0] hover:text-red-700 whitespace-nowrap"
                   >
                     <X className="h-3.5 w-3.5" />
                     حذف از تصویر
@@ -846,10 +846,10 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 </div>
 
                 <div>
-                  <span className="mb-1 block text-[11px] font-medium text-stone-500">
+                  <span className="mb-1 block text-[11px] font-medium text-[#73685E]">
                     نمایش در کدام اسلاید؟
                   </span>
-                  <div className="grid grid-cols-4 gap-1 rounded-lg bg-stone-200/70 p-0.5">
+                  <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#E1DAD0] p-0.5">
                     {(
                       [
                         { id: 'all', label: 'همه' },
@@ -868,8 +868,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         }
                         className={`h-7 rounded-md text-[10.5px] font-semibold transition-colors whitespace-nowrap ${
                           selectedSticker.slides === opt.id
-                            ? 'bg-white text-stone-900 shadow-xs'
-                            : 'text-stone-600 hover:text-stone-900'
+                            ? 'bg-white text-[#49382F] shadow-xs'
+                            : 'text-[#73685E] hover:text-[#49382F]'
                         }`}
                       >
                         {opt.label}
@@ -879,7 +879,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 </div>
 
                 <div>
-                  <span className="mb-1 block text-[11px] font-medium text-stone-500">
+                  <span className="mb-1 block text-[11px] font-medium text-[#73685E]">
                     جایگاه سریع در کادر
                   </span>
                   <div className="grid grid-cols-4 gap-1">
@@ -898,7 +898,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                             y: pos.y,
                           })
                         }
-                        className="h-7 rounded-md border border-stone-200 bg-white text-[10.5px] font-medium text-stone-700 transition-colors hover:border-stone-900 whitespace-nowrap"
+                        className="h-7 rounded-md border border-[#DDD4C8] bg-white text-[10.5px] font-medium text-[#49382F] transition-colors hover:border-[#174C3C] whitespace-nowrap"
                       >
                         {pos.label}
                       </button>
@@ -908,9 +908,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
 
                 <div className="grid grid-cols-2 gap-3 pt-0.5">
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                       <span>اندازه</span>
-                      <span className="tabular-fa font-semibold text-stone-800">
+                      <span className="tabular-fa font-semibold text-[#49382F]">
                         {toPersianDigits(Math.round(selectedSticker.scale * 100))}٪
                       </span>
                     </div>
@@ -925,14 +925,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                           scale: Number(e.target.value),
                         })
                       }
-                      className="h-1.5 w-full cursor-pointer accent-stone-900"
+                      className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                     />
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                       <span>چرخش</span>
-                      <span className="tabular-fa font-semibold text-stone-800">
+                      <span className="tabular-fa font-semibold text-[#49382F]">
                         {toPersianDigits(selectedSticker.rotation)}°
                       </span>
                     </div>
@@ -947,14 +947,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                           rotation: Number(e.target.value),
                         })
                       }
-                      className="h-1.5 w-full cursor-pointer accent-stone-900"
+                      className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                     />
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                       <span>موقعیت افقی</span>
-                      <span className="tabular-fa font-semibold text-stone-800">
+                      <span className="tabular-fa font-semibold text-[#49382F]">
                         {toPersianDigits(selectedSticker.x)}٪
                       </span>
                     </div>
@@ -969,14 +969,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                           x: Number(e.target.value),
                         })
                       }
-                      className="h-1.5 w-full cursor-pointer accent-stone-900"
+                      className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                     />
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                       <span>موقعیت عمودی</span>
-                      <span className="tabular-fa font-semibold text-stone-800">
+                      <span className="tabular-fa font-semibold text-[#49382F]">
                         {toPersianDigits(selectedSticker.y)}٪
                       </span>
                     </div>
@@ -991,7 +991,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                           y: Number(e.target.value),
                         })
                       }
-                      className="h-1.5 w-full cursor-pointer accent-stone-900"
+                      className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                     />
                   </div>
                 </div>
@@ -1000,18 +1000,18 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
           </div>
 
           {/* 4. Auto Product-Matched 3-Slide Contrast Palette */}
-          <div className="border-t border-stone-200 pt-6">
+          <div className="border-t border-[#DDD4C8] pt-6">
             <div className="mb-2.5 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <Palette className="h-4 w-4 text-stone-700" />
-                <span className="text-xs font-bold text-stone-900">
+                <Palette className="h-4 w-4 text-[#49382F]" />
+                <span className="text-xs font-bold text-[#49382F]">
                   ۴. تنوع رنگ سه‌اسلایده همرنگ محصول
                 </span>
               </div>
               <button
                 type="button"
                 onClick={onReExtractColor}
-                className="flex items-center gap-1 text-[11px] font-medium text-stone-500 transition-colors hover:text-stone-900 whitespace-nowrap"
+                className="flex items-center gap-1 text-[11px] font-medium text-[#73685E] transition-colors hover:text-[#49382F] whitespace-nowrap"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${isExtractingColor ? 'animate-spin' : ''}`}
@@ -1020,7 +1020,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E5DFD6] p-1">
               {moods.map((m) => (
                 <button
                   key={m.id}
@@ -1028,8 +1028,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   onClick={() => updateField('colorMood', m.id)}
                   className={`h-8 rounded-md px-2 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     product.colorMood === m.id
-                      ? 'bg-white text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-white text-[#49382F] shadow-xs'
+                      : 'text-[#73685E] hover:text-[#49382F]'
                   }`}
                 >
                   {m.label}
@@ -1038,7 +1038,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             </div>
 
             <div className="mt-3">
-              <p className="mb-2 text-[11px] text-stone-500">
+              <p className="mb-2 text-[11px] text-[#73685E]">
                 رنگ‌های استخراج‌شده از تصویر محصول:
               </p>
               <div className="flex items-center gap-2">
@@ -1060,7 +1060,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       aria-label={`انتخاب رنگ ${hex}`}
                       className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition-transform hover:scale-105 ${
                         isSelected
-                          ? 'border-stone-900 ring-2 ring-stone-900 ring-offset-2'
+                          ? 'border-[#174C3C] ring-2 ring-[#174C3C] ring-offset-2'
                           : 'border-black/15'
                       }`}
                       style={{ backgroundColor: hex }}
@@ -1074,7 +1074,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
 
                 <label
                   title="انتخاب رنگ دلخواه"
-                  className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-stone-300 bg-stone-50 text-stone-600 hover:border-stone-400"
+                  className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#DDD4C8] bg-[#F7F4EF] text-[#73685E] hover:border-[#B8794B]"
                 >
                   <Plus className="h-4 w-4" />
                   <input
@@ -1095,15 +1095,15 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
           </div>
 
           {/* 5. Advanced Background Gradient Studio */}
-          <div className="space-y-4 border-t border-stone-200 pt-6">
+          <div className="space-y-4 border-t border-[#DDD4C8] pt-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Sliders className="h-4 w-4 text-stone-700" />
+                <Sliders className="h-4 w-4 text-[#49382F]" />
                 <div>
-                  <span className="block text-xs font-bold text-stone-900">
+                  <span className="block text-xs font-bold text-[#49382F]">
                     ۵. تنظیمات پیشرفته گرادینت پس‌زمینه
                   </span>
-                  <span className="text-[11px] text-stone-500">
+                  <span className="text-[11px] text-[#73685E]">
                     کنترل دقیق زاویه، نوع گرادینت و ترکیب رنگ هر اسلاید
                   </span>
                 </div>
@@ -1112,7 +1112,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => resetSlideGradientToAuto(gradientSlide)}
-                  className="flex items-center gap-1 text-[11px] font-medium text-stone-500 transition-colors hover:text-stone-900 whitespace-nowrap"
+                  className="flex items-center gap-1 text-[11px] font-medium text-[#73685E] transition-colors hover:text-[#49382F] whitespace-nowrap"
                 >
                   <RotateCcw className="h-3 w-3" />
                   خودکار
@@ -1121,7 +1121,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             </div>
 
             {/* Slide Selector for Gradient */}
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E5DFD6] p-1">
               {([1, 2, 3] as const).map((sNum) => {
                 const isCustom = Boolean(product.slideGradients?.[sNum]?.enabled);
                 return (
@@ -1131,8 +1131,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                     onClick={() => handleSelectGradientSlide(sNum)}
                     className={`h-8 rounded-md px-2 text-[11px] font-semibold transition-colors whitespace-nowrap ${
                       gradientSlide === sNum
-                        ? 'bg-white text-stone-900 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
+                        ? 'bg-white text-[#49382F] shadow-xs'
+                        : 'text-[#73685E] hover:text-[#49382F]'
                     }`}
                   >
                     اسلاید {toPersianDigits(sNum)}
@@ -1143,7 +1143,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             </div>
 
             {/* Live Gradient Preview Bar + Enable Switch */}
-            <div className="overflow-hidden rounded-xl border border-stone-200">
+            <div className="overflow-hidden rounded-xl border border-[#DDD4C8]">
               <div
                 className="flex h-12 w-full items-center justify-between px-3.5 text-[11px] font-semibold transition-colors"
                 style={{
@@ -1163,8 +1163,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 </span>
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between bg-stone-50/80 px-3.5 py-2.5">
-                <span className="text-xs font-semibold text-stone-800">
+              <label className="flex cursor-pointer items-center justify-between bg-[#F7F4EF] px-3.5 py-2.5">
+                <span className="text-xs font-semibold text-[#49382F]">
                   فعال‌سازی گرادینت سفارشی برای اسلاید {toPersianDigits(gradientSlide)}
                 </span>
                 <input
@@ -1175,14 +1175,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       enabled: e.target.checked,
                     })
                   }
-                  className="h-4 w-4 cursor-pointer accent-stone-900"
+                  className="h-4 w-4 cursor-pointer accent-[#174C3C]"
                 />
               </label>
             </div>
 
             {/* Curated Artisanal Gradient Presets */}
             <div>
-              <span className="mb-2 block text-[11px] font-medium text-stone-500">
+              <span className="mb-2 block text-[11px] font-medium text-[#73685E]">
                 ترکیب‌های آماده (با یک کلیک اعمال می‌شود):
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -1199,14 +1199,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       key={recipe.id}
                       type="button"
                       onClick={() => applyGradientRecipe(recipe)}
-                      className="group flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white text-right transition-colors hover:border-stone-900"
+                      className="group flex flex-col overflow-hidden rounded-lg border border-[#DDD4C8] bg-white text-right transition-colors hover:border-[#174C3C]"
                     >
                       <span
                         className="block h-7 w-full"
                         style={{ background: previewCss }}
                         aria-hidden="true"
                       />
-                      <span className="truncate px-2 py-1.5 text-[10.5px] font-semibold text-stone-800">
+                      <span className="truncate px-2 py-1.5 text-[10.5px] font-semibold text-[#49382F]">
                         {recipe.label}
                       </span>
                     </button>
@@ -1216,9 +1216,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             </div>
 
             {/* Detailed Controls: Type, Angle, Color Stops, Midpoint & Glow */}
-            <div className="space-y-4 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
+            <div className="space-y-4 rounded-xl border border-[#DDD4C8] bg-[#F7F4EF] p-3.5">
               {/* Gradient Type */}
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-stone-200/70 p-0.5">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E1DAD0] p-0.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -1229,8 +1229,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   }
                   className={`h-8 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                     currentSlideTheme.gradientType === 'linear'
-                      ? 'bg-white text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-white text-[#49382F] shadow-xs'
+                      : 'text-[#73685E] hover:text-[#49382F]'
                   }`}
                 >
                   گرادینت خطی
@@ -1245,8 +1245,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   }
                   className={`h-8 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                     currentSlideTheme.gradientType === 'radial'
-                      ? 'bg-white text-stone-900 shadow-xs'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-white text-[#49382F] shadow-xs'
+                      : 'text-[#73685E] hover:text-[#49382F]'
                   }`}
                 >
                   گرادینت شعاعی
@@ -1256,14 +1256,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               {/* Angle Control (Linear Mode) */}
               {currentSlideTheme.gradientType === 'linear' && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="flex items-center justify-between text-[11px] text-[#73685E]">
                     <div className="flex items-center gap-2">
                       <span
-                        className="relative flex h-6 w-6 items-center justify-center rounded-full border border-stone-300 bg-white"
+                        className="relative flex h-6 w-6 items-center justify-center rounded-full border border-[#DDD4C8] bg-white"
                         aria-hidden="true"
                       >
                         <span
-                          className="block h-2.5 w-[2px] origin-bottom -translate-y-1 rounded-full bg-stone-900"
+                          className="block h-2.5 w-[2px] origin-bottom -translate-y-1 rounded-full bg-[#174C3C]"
                           style={{
                             transform: `rotate(${currentSlideTheme.gradientAngle}deg)`,
                           }}
@@ -1271,7 +1271,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       </span>
                       <span>زاویه تابش گرادینت</span>
                     </div>
-                    <span className="tabular-fa font-bold text-stone-900">
+                    <span className="tabular-fa font-bold text-[#49382F]">
                       {toPersianDigits(Math.round(currentSlideTheme.gradientAngle))}°
                     </span>
                   </div>
@@ -1289,7 +1289,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         angle: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
 
                   <div className="grid grid-cols-5 gap-1">
@@ -1313,8 +1313,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         className={`h-7 rounded-md border text-[10px] font-semibold transition-colors whitespace-nowrap ${
                           Math.round(currentSlideTheme.gradientAngle) === dir.deg &&
                           currentGradient.enabled
-                            ? 'border-stone-900 bg-stone-900 text-white'
-                            : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400'
+                            ? 'border-[#174C3C] bg-[#174C3C] text-white'
+                            : 'border-[#DDD4C8] bg-white text-[#49382F] hover:border-[#B8794B]'
                         }`}
                       >
                         {dir.label}
@@ -1325,15 +1325,15 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               )}
 
               {/* Color Stops: Start, Optional Mid, End + Swap */}
-              <div className="space-y-2.5 border-t border-stone-200/80 pt-3">
+              <div className="space-y-2.5 border-t border-[#E2DCD3] pt-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-stone-700">
+                  <span className="text-[11px] font-semibold text-[#49382F]">
                     ترکیب رنگ‌های گرادینت
                   </span>
                   <button
                     type="button"
                     onClick={swapGradientColors}
-                    className="flex items-center gap-1 text-[11px] font-medium text-stone-600 transition-colors hover:text-stone-900 whitespace-nowrap"
+                    className="flex items-center gap-1 text-[11px] font-medium text-[#73685E] transition-colors hover:text-[#49382F] whitespace-nowrap"
                   >
                     <ArrowLeftRight className="h-3 w-3" />
                     جابه‌جایی رنگ‌ها
@@ -1341,7 +1341,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#DDD4C8] bg-white px-2.5 py-2">
                     <input
                       type="color"
                       value={currentSlideTheme.bgStart}
@@ -1354,19 +1354,19 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       className="h-7 w-7 shrink-0 cursor-pointer rounded border border-black/15"
                     />
                     <div className="min-w-0">
-                      <span className="block text-[10.5px] font-semibold text-stone-800">
+                      <span className="block text-[10.5px] font-semibold text-[#49382F]">
                         رنگ شروع
                       </span>
                       <span
                         dir="ltr"
-                        className="block truncate font-mono text-[10px] text-stone-500"
+                        className="block truncate font-mono text-[10px] text-[#73685E]"
                       >
                         {currentSlideTheme.bgStart}
                       </span>
                     </div>
                   </label>
 
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#DDD4C8] bg-white px-2.5 py-2">
                     <input
                       type="color"
                       value={currentSlideTheme.bgEnd}
@@ -1379,12 +1379,12 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       className="h-7 w-7 shrink-0 cursor-pointer rounded border border-black/15"
                     />
                     <div className="min-w-0">
-                      <span className="block text-[10.5px] font-semibold text-stone-800">
+                      <span className="block text-[10.5px] font-semibold text-[#49382F]">
                         رنگ پایان
                       </span>
                       <span
                         dir="ltr"
-                        className="block truncate font-mono text-[10px] text-stone-500"
+                        className="block truncate font-mono text-[10px] text-[#73685E]"
                       >
                         {currentSlideTheme.bgEnd}
                       </span>
@@ -1393,8 +1393,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 </div>
 
                 {/* Optional 3rd Middle Color Stop */}
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2">
-                  <span className="text-[11px] font-semibold text-stone-800">
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-white px-3 py-2">
+                  <span className="text-[11px] font-semibold text-[#49382F]">
                     افزودن رنگ میانی (ترکیب سه‌رنگه)
                   </span>
                   <input
@@ -1413,12 +1413,12 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                           ),
                       })
                     }
-                    className="h-4 w-4 cursor-pointer accent-stone-900"
+                    className="h-4 w-4 cursor-pointer accent-[#174C3C]"
                   />
                 </label>
 
                 {currentGradient.enabled && currentGradient.useMidColor && (
-                  <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-stone-200 bg-white px-2.5 py-2">
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#DDD4C8] bg-white px-2.5 py-2">
                     <input
                       type="color"
                       value={currentGradient.midColor}
@@ -1432,12 +1432,12 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       className="h-7 w-7 shrink-0 cursor-pointer rounded border border-black/15"
                     />
                     <div className="min-w-0 flex-1">
-                      <span className="block text-[11px] font-semibold text-stone-800">
+                      <span className="block text-[11px] font-semibold text-[#49382F]">
                         رنگ میانی
                       </span>
                       <span
                         dir="ltr"
-                        className="block font-mono text-[10px] text-stone-500"
+                        className="block font-mono text-[10px] text-[#73685E]"
                       >
                         {currentGradient.midColor}
                       </span>
@@ -1447,9 +1447,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
 
                 {/* Midpoint / Blend Balance Slider */}
                 <div className="pt-1">
-                  <div className="mb-1 flex items-center justify-between text-[11px] text-stone-600">
+                  <div className="mb-1 flex items-center justify-between text-[11px] text-[#73685E]">
                     <span>نقطه ترکیب رنگ‌ها</span>
-                    <span className="tabular-fa font-semibold text-stone-900">
+                    <span className="tabular-fa font-semibold text-[#49382F]">
                       {toPersianDigits(Math.round(currentSlideTheme.gradientMidpoint))}٪
                     </span>
                   </div>
@@ -1465,13 +1465,13 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         midpoint: Number(e.target.value),
                       })
                     }
-                    className="h-1.5 w-full cursor-pointer accent-stone-900"
+                    className="h-1.5 w-full cursor-pointer accent-[#174C3C]"
                   />
                 </div>
 
                 {/* Soft Studio Ambient Glow Toggle */}
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2">
-                  <span className="text-[11px] font-semibold text-stone-800">
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#DDD4C8] bg-white px-3 py-2">
+                  <span className="text-[11px] font-semibold text-[#49382F]">
                     درخشش نرم نوری در گوشه پس‌زمینه
                   </span>
                   <input
@@ -1483,14 +1483,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         softGlow: e.target.checked,
                       })
                     }
-                    className="h-4 w-4 cursor-pointer accent-stone-900"
+                    className="h-4 w-4 cursor-pointer accent-[#174C3C]"
                   />
                 </label>
 
                 <button
                   type="button"
                   onClick={applyCurrentGradientToAll}
-                  className="h-9 w-full rounded-lg border border-stone-300 bg-white text-xs font-semibold text-stone-800 transition-colors hover:border-stone-900 hover:bg-stone-50 whitespace-nowrap"
+                  className="h-9 w-full rounded-lg border border-[#DDD4C8] bg-white text-xs font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:bg-[#F7F4EF] whitespace-nowrap"
                 >
                   اعمال این گرادینت روی هر ۳ اسلاید
                 </button>
@@ -1501,18 +1501,18 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
       </section>
 
       {/* Left Column (RTL): Sticky Full-Frame Live Preview Stage */}
-      <section className="flex w-full flex-1 flex-col bg-[#F6F6F3] px-5 py-4 md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:overflow-hidden lg:px-8">
-        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-stone-200/90 pb-3">
+      <section className="flex w-full flex-1 flex-col bg-[#F2EFEA] px-5 py-4 md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:overflow-hidden lg:px-8">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#E2DCD3] pb-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-extrabold text-stone-900 sm:text-base">
+            <h2 className="text-sm font-extrabold text-[#49382F] sm:text-base">
               پیش‌نمایش زنده تغییرات
             </h2>
-            <p className="mt-0.5 text-[11px] text-stone-500">
+            <p className="mt-0.5 text-[11px] text-[#73685E]">
               این پیش‌نمایش هنگام اسکرول تنظیمات ثابت می‌ماند تا همه تغییرات را لحظه‌ای ببینید
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-stone-200/75 p-1">
+          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#E1DAD0] p-1">
             {(
               [
                 { id: 1, label: 'اسلاید ۱' },
@@ -1533,8 +1533,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 }}
                 className={`h-8 rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   previewMode === opt.id
-                    ? 'bg-white text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-white text-[#174C3C] shadow-xs'
+                    : 'text-[#73685E] hover:text-[#49382F]'
                 }`}
               >
                 {opt.label}
@@ -1555,7 +1555,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       setFramingSlide(num);
                       setGradientSlide(num);
                     }}
-                    className="text-xs font-bold text-stone-700 transition-colors hover:text-stone-900 whitespace-nowrap"
+                    className="text-xs font-bold text-[#49382F] transition-colors hover:text-[#49382F] whitespace-nowrap"
                   >
                     اسلاید {toPersianDigits(num)}
                   </button>
@@ -1584,7 +1584,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 type="button"
                 onClick={() => onDownloadSlide(previewMode)}
                 disabled={downloadingTarget !== null}
-                className="flex h-9 items-center gap-2 rounded-lg border border-stone-200 bg-white px-4 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-400 hover:bg-stone-50 disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="flex h-9 items-center gap-2 rounded-lg border border-[#DDD4C8] bg-white px-4 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:bg-[#F7F4EF] disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" />
                 {downloadingTarget === previewMode
