@@ -23,6 +23,14 @@ export function formatToman(digitsStr: string): string {
   return toPersianDigits(formatted);
 }
 
+export function formatPersianNumberInput(digitsStr: string): string {
+  const cleaned = cleanNumericInput(digitsStr);
+  if (!cleaned) return '';
+  const num = Number(cleaned);
+  if (Number.isNaN(num)) return toPersianDigits(cleaned);
+  return toPersianDigits(num.toLocaleString('en-US'));
+}
+
 export function calculateDiscountPercent(
   priceStr: string,
   originalPriceStr: string

@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Play } from 'lucide-react';
-import { CATEGORY_PRESETS } from './data/presets';
-import { ColorMood, ExtractedPalette, StoryProduct } from './types/story';
+import {
+  BAKERY_SUGGESTIONS,
+  CATEGORY_PRESETS,
+  DEFAULT_CATEGORIES,
+  DEFAULT_SLIDE_TRANSFORM,
+  createDefaultSlideTransforms,
+} from './data/presets';
+import {
+  BakerySuggestion,
+  ColorMood,
+  CustomCategory,
+  ExtractedPalette,
+  StoryProduct,
+} from './types/story';
 import {
   buildStoryPalette,
   extractPaletteFromImage,
@@ -15,7 +27,9 @@ import { SuggestionsDrawer } from './components/SuggestionsDrawer';
 import { EditableLayersDrawer } from './components/EditableLayersDrawer';
 import { toPersianDigits } from './utils/persian';
 
-const STORAGE_KEY = 'bakery_story_studio_v2';
+const STORAGE_KEY = 'bakery_story_studio_v3';
+const CATEGORIES_STORAGE_KEY = 'bakery_story_categories_v1';
+const SUGGESTIONS_STORAGE_KEY = 'bakery_story_suggestions_v1';
 
 const DEFAULT_SHOP_PREFS = {
   shopName: 'نان و قهوه',
@@ -24,6 +38,38 @@ const DEFAULT_SHOP_PREFS = {
 };
 
 const VALID_MOODS: ColorMood[] = ['contrast', 'soft', 'deep'];
+
+function getInitialCategories(): CustomCategory[] {
+  try {
+    const raw = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as CustomCategory[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const customOnly = parsed.filter((c) => c.isCustom && c.label?.trim());
+        return [...DEFAULT_CATEGORIES, ...customOnly];
+      }
+    }
+  } catch {
+    // Ignore read errors
+  }
+  return DEFAULT_CATEGORIES;
+}
+
+function getInitialSuggestions(): BakerySuggestion[] {
+  try {
+    const raw = localStorage.getItem(SUGGESTIONS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as BakerySuggestion[];
+      if (Array.isArray(parsed)) {
+        const customOnly = parsed.filter((s) => s.isCustom && s.title?.trim());
+        return [...customOnly, ...BAKERY_SUGGESTIONS];
+      }
+    }
+  } catch {
+    // Ignore read errors
+  }
+  return BAKERY_SUGGESTIONS;
+}
 
 function getInitialProduct(): StoryProduct {
   const basePreset = CATEGORY_PRESETS[0].data;
@@ -36,11 +82,20 @@ function getInitialProduct(): StoryProduct {
           parsed.colorMood && VALID_MOODS.includes(parsed.colorMood)
             ? parsed.colorMood
             : 'contrast';
+        const transforms = parsed.slideTransforms
+          ? {
+              1: { ...DEFAULT_SLIDE_TRANSFORM, ...parsed.slideTransforms[1] },
+              2: { ...DEFAULT_SLIDE_TRANSFORM, ...parsed.slideTransforms[2] },
+              3: { ...DEFAULT_SLIDE_TRANSFORM, ...parsed.slideTransforms[3] },
+            }
+          : createDefaultSlideTransforms();
+
         return {
           ...basePreset,
           ...DEFAULT_SHOP_PREFS,
           ...parsed,
           colorMood: mood,
+          slideTransforms: transforms,
           showSpecs: Boolean(parsed.showSpecs),
           showQrCode: Boolean(parsed.showQrCode),
           imageUrl:
@@ -62,6 +117,8 @@ function getInitialProduct(): StoryProduct {
 
 export default function App() {
   const [product, setProduct] = useState<StoryProduct>(getInitialProduct);
+  const [categories, setCategories] = useState<CustomCategory[]>(getInitialCategories);
+  const [suggestions, setSuggestions] = useState<BakerySuggestion[]>(getInitialSuggestions);
   const [activeTab, setActiveTab] = useState<EditorTab>('intro');
   const [activePresetId, setActivePresetId] = useState<string>('preset-bread');
   const [extractedPalette, setExtractedPalette] = useState<ExtractedPalette>({
@@ -101,6 +158,24 @@ export default function App() {
       // Ignore quota errors
     }
   }, [product]);
+
+  useEffect(() => {
+    try {
+      const customOnly = categories.filter((c) => c.isCustom);
+      localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(customOnly));
+    } catch {
+      // Ignore
+    }
+  }, [categories]);
+
+  useEffect(() => {
+    try {
+      const customOnly = suggestions.filter((s) => s.isCustom);
+      localStorage.setItem(SUGGESTIONS_STORAGE_KEY, JSON.stringify(customOnly));
+    } catch {
+      // Ignore
+    }
+  }, [suggestions]);
 
   const runColorExtraction = useCallback(
     async (imageUrl: string, applyImmediately: boolean) => {
@@ -142,6 +217,33 @@ export default function App() {
     }, 2600);
   }, []);
 
+  const handleAddCategory = useCallback(
+    (label: string) => {
+      const clean = label.trim();
+      if (!clean) return;
+      const newCat: CustomCategory = {
+        id: `cat-${Date.now()}`,
+        label: clean,
+        isCustom: true,
+      };
+      setCategories((prev) => [...prev, newCat]);
+      setProduct((prev) => ({ ...prev, category: newCat.id }));
+      showToast(`دسته‌بندی «${clean}» اضافه شد`);
+    },
+    [showToast]
+  );
+
+  const handleDeleteCategory = useCallback(
+    (id: string) => {
+      setCategories((prev) => prev.filter((c) => c.id !== id || !c.isCustom));
+      setProduct((prev) =>
+        prev.category === id ? { ...prev, category: 'bread' } : prev
+      );
+      showToast('دسته‌بندی حذف شد');
+    },
+    [showToast]
+  );
+
   const handleApplyPreset = useCallback(
     (presetId: string) => {
       const found = CATEGORY_PRESETS.find((p) => p.id === presetId);
@@ -149,6 +251,7 @@ export default function App() {
       setActivePresetId(presetId);
       setProduct((prev) => ({
         ...found.data,
+        slideTransforms: createDefaultSlideTransforms(),
         shopName: prev.shopName,
         shopHandle: prev.shopHandle,
         deliveryNote: prev.deliveryNote,
@@ -156,6 +259,50 @@ export default function App() {
       showToast(`قالب «${found.shortLabel}» بارگذاری شد`);
     },
     [showToast]
+  );
+
+  const handleAddSuggestion = useCallback(
+    (item: BakerySuggestion) => {
+      setSuggestions((prev) => [item, ...prev]);
+      showToast(`«${item.title}» به بانک محصولات اضافه شد`);
+    },
+    [showToast]
+  );
+
+  const handleDeleteSuggestion = useCallback(
+    (id: string) => {
+      setSuggestions((prev) => prev.filter((s) => s.id !== id));
+      showToast('مورد از لیست حذف شد');
+    },
+    [showToast]
+  );
+
+  const handleApplySuggestion = useCallback(
+    (item: BakerySuggestion) => {
+      if (item.presetId) {
+        handleApplyPreset(item.presetId);
+        return;
+      }
+      if (item.customProduct) {
+        const cp = item.customProduct;
+        setActivePresetId('');
+        setProduct((prev) => ({
+          ...prev,
+          category: item.category,
+          name: cp.name,
+          price: cp.price,
+          originalPrice: cp.originalPrice ?? '',
+          unitLabel: cp.unitLabel ?? '',
+          ctaHeadline: cp.ctaHeadline ?? prev.ctaHeadline,
+          ctaSubtext: cp.ctaSubtext ?? prev.ctaSubtext,
+          imageUrl: cp.imageUrl || prev.imageUrl,
+          slideTransforms: createDefaultSlideTransforms(),
+          autoColorMatch: true,
+        }));
+        showToast(`محصول «${cp.name}» در استوری‌ساز بارگذاری شد`);
+      }
+    },
+    [handleApplyPreset, showToast]
   );
 
   const handleImageFileSelected = useCallback(
@@ -168,11 +315,10 @@ export default function App() {
           setProduct((prev) => ({
             ...prev,
             imageUrl: dataUrl,
-            imageZoom: 1,
-            imageOffsetY: 0,
+            slideTransforms: createDefaultSlideTransforms(),
             autoColorMatch: true,
           }));
-          showToast('عکس محصول بارگذاری شد و پالت رنگی هر سه اسلاید هماهنگ شد');
+          showToast('عکس محصول بارگذاری شد و رنگ هر سه اسلاید هماهنگ شد');
         }
       };
       reader.readAsDataURL(file);
@@ -211,6 +357,7 @@ export default function App() {
     setActivePresetId(first.id);
     setProduct({
       ...first.data,
+      slideTransforms: createDefaultSlideTransforms(),
       ...DEFAULT_SHOP_PREFS,
     });
     setActiveTab('intro');
@@ -258,7 +405,7 @@ export default function App() {
             onClick={() => setLayersOpen(true)}
             className="transition-colors hover:text-stone-900 whitespace-nowrap shrink-0"
           >
-            لایه‌های قابل ویرایش
+            ویرایشگر لایه‌ها
           </button>
           <button
             type="button"
@@ -294,13 +441,15 @@ export default function App() {
         id="studio"
         className="flex flex-1 flex-col lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden"
       >
-        {/* Right Column (in RTL): Clean 3-Step Editor */}
         <section className="w-full shrink-0 lg:h-full lg:w-[400px] xl:w-[420px]">
           <EditorPanel
             activeTab={activeTab}
             onTabChange={setActiveTab}
             product={product}
             onChange={setProduct}
+            categories={categories}
+            onAddCategory={handleAddCategory}
+            onDeleteCategory={handleDeleteCategory}
             extractedPalette={extractedPalette}
             isExtractingColor={isExtractingColor}
             onImageFileSelected={handleImageFileSelected}
@@ -308,9 +457,7 @@ export default function App() {
           />
         </section>
 
-        {/* Left/Center Column: 3-Slide Preview Studio */}
         <section className="flex flex-1 flex-col overflow-y-auto px-5 py-6 lg:px-8 xl:px-10">
-          {/* Preset Selector Strip */}
           <div
             id="presets"
             className="mb-6 flex flex-col gap-4 border-b border-stone-200/90 pb-5 sm:flex-row sm:items-center sm:justify-between"
@@ -320,7 +467,7 @@ export default function App() {
                 استوری سه‌اسلایده محصول
               </h1>
               <p className="mt-1 text-xs text-stone-500">
-                چیدمان خلوت و خوانا با کنتراست رنگی هوشمند بین هر سه اسلاید
+                تنظیم مستقل عکس هر اسلاید با پالت رنگی هماهنگ و متضاد
               </p>
             </div>
 
@@ -345,7 +492,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* 3-Slide Sequence Showcase */}
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {slideMeta.map((slide) => (
               <div key={slide.num} className="flex flex-col gap-3">
@@ -405,7 +551,6 @@ export default function App() {
             ))}
           </div>
 
-          {/* Quiet Footer Strip inside Studio Stage */}
           <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-stone-200/90 pt-5 text-xs text-stone-500 sm:flex-row sm:items-center">
             <div className="flex flex-wrap items-center gap-2">
               <span
@@ -434,14 +579,14 @@ export default function App() {
                 onClick={() => setLayersOpen(true)}
                 className="font-semibold text-stone-800 underline-offset-4 hover:underline whitespace-nowrap"
               >
-                ویرایش لایه‌های SVG
+                ویرایشگر لایه‌ها و تصویر
               </button>
               <button
                 type="button"
-                onClick={() => setPlayerState({ open: true, initialSlide: 1 })}
+                onClick={() => setSuggestionsOpen(true)}
                 className="font-semibold text-stone-800 underline-offset-4 hover:underline whitespace-nowrap"
               >
-                پخش آزمایشی استوری
+                بانک محصولات و پیشنهاد محتوا
               </button>
             </div>
           </div>
@@ -470,13 +615,21 @@ export default function App() {
       <SuggestionsDrawer
         open={suggestionsOpen}
         onClose={() => setSuggestionsOpen(false)}
-        onApplyPreset={handleApplyPreset}
+        categories={categories}
+        suggestions={suggestions}
+        currentProduct={product}
+        onAddCategory={handleAddCategory}
+        onAddSuggestion={handleAddSuggestion}
+        onDeleteSuggestion={handleDeleteSuggestion}
+        onApplySuggestion={handleApplySuggestion}
       />
 
       <EditableLayersDrawer
         open={layersOpen}
         onClose={() => setLayersOpen(false)}
         product={product}
+        onChange={setProduct}
+        onImageFileSelected={handleImageFileSelected}
         palette={storyPalette}
       />
     </div>

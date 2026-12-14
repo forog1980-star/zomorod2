@@ -1,8 +1,26 @@
-export type ProductCategory = 'bread' | 'cake' | 'hot-drink' | 'cold-drink';
+export type BuiltInCategory = 'bread' | 'cake' | 'hot-drink' | 'cold-drink';
+export type ProductCategory = string;
+
+export interface CustomCategory {
+  id: string;
+  label: string;
+  isCustom?: boolean;
+}
 
 export type ColorMood = 'contrast' | 'soft' | 'deep';
 
 export type VisualStyle = 'editorial' | 'bold' | 'minimal';
+
+export interface SlideImageTransform {
+  zoom: number; // 1 to 2.0
+  offsetX: number; // -40 to 40 (%)
+  offsetY: number; // -40 to 40 (%)
+  brightness: number; // 70 to 135 (%)
+  contrast: number; // 75 to 135 (%)
+  radius: number; // 0 to 36 (px visual scale)
+}
+
+export type SlideTransformMap = Record<1 | 2 | 3, SlideImageTransform>;
 
 export interface ProductSpec {
   id: string;
@@ -16,19 +34,18 @@ export interface StoryProduct {
   subtitle: string;
   freshnessNote: string;
   imageUrl: string;
-  imageZoom: number; // 1 to 1.6
-  imageOffsetY: number; // -30 to 30 (%)
-  price: string; // digits string e.g. "185000"
-  originalPrice: string; // optional digits string e.g. "220000"
-  unitLabel: string; // e.g. "هر قرص ۵۰۰ گرمی"
-  priceNote: string; // optional note below price (empty by default)
-  showSpecs: boolean; // optional specs toggle on slide 2 (false by default for clean look)
+  slideTransforms: SlideTransformMap;
+  price: string; // clean English digits string e.g. "165000"
+  originalPrice: string; // optional clean English digits string
+  unitLabel: string;
+  priceNote: string;
+  showSpecs: boolean;
   specs: ProductSpec[];
   buyUrl: string;
-  linkStickerLabel: string; // e.g. "سفارش آنلاین"
+  linkStickerLabel: string;
   ctaHeadline: string;
   ctaSubtext: string;
-  showQrCode: boolean; // optional QR toggle on slide 3 (false by default)
+  showQrCode: boolean;
   shopName: string;
   shopHandle: string;
   deliveryNote: string;
@@ -81,5 +98,23 @@ export interface BakerySuggestion {
   slide1Tip: string;
   slide2Tip: string;
   slide3Tip: string;
-  presetId: string;
+  presetId?: string;
+  isCustom?: boolean;
+  customProduct?: {
+    name: string;
+    price: string;
+    originalPrice?: string;
+    unitLabel?: string;
+    ctaHeadline?: string;
+    ctaSubtext?: string;
+    imageUrl?: string;
+  };
+}
+
+export interface LayerVisibilityConfig {
+  background: boolean;
+  frame: boolean;
+  photo: boolean;
+  text: boolean;
+  priceOrButton: boolean;
 }

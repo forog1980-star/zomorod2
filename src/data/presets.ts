@@ -1,19 +1,54 @@
 import {
   BakerySuggestion,
   CategoryPreset,
+  CustomCategory,
   ProductCategory,
   ProductSpec,
+  SlideImageTransform,
+  SlideTransformMap,
 } from '../types/story';
 
-export const CATEGORY_LABELS: Record<ProductCategory, string> = {
+export const DEFAULT_SLIDE_TRANSFORM: SlideImageTransform = {
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  brightness: 100,
+  contrast: 100,
+  radius: 14,
+};
+
+export function createDefaultSlideTransforms(): SlideTransformMap {
+  return {
+    1: { ...DEFAULT_SLIDE_TRANSFORM },
+    2: { ...DEFAULT_SLIDE_TRANSFORM },
+    3: { ...DEFAULT_SLIDE_TRANSFORM },
+  };
+}
+
+export const DEFAULT_CATEGORIES: CustomCategory[] = [
+  { id: 'bread', label: 'نان و کروسان', isCustom: false },
+  { id: 'cake', label: 'کیک و شیرینی', isCustom: false },
+  { id: 'hot-drink', label: 'نوشیدنی گرم', isCustom: false },
+  { id: 'cold-drink', label: 'نوشیدنی سرد', isCustom: false },
+];
+
+export const CATEGORY_LABELS: Record<string, string> = {
   bread: 'نان و کروسان',
   cake: 'کیک و شیرینی',
   'hot-drink': 'نوشیدنی گرم',
   'cold-drink': 'نوشیدنی سرد',
 };
 
+export function getCategoryLabel(
+  categoryId: ProductCategory,
+  allCategories: CustomCategory[]
+): string {
+  const found = allCategories.find((c) => c.id === categoryId);
+  return found?.label || CATEGORY_LABELS[categoryId] || categoryId;
+}
+
 export const QUICK_SPECS_BY_CATEGORY: Record<
-  ProductCategory,
+  string,
   Array<{ label: string; value: string }>
 > = {
   bread: [
@@ -40,7 +75,17 @@ export const QUICK_SPECS_BY_CATEGORY: Record<
     { label: 'نوع شیر', value: 'شیر سرد پرچرب یا بادام' },
     { label: 'شیرین‌کننده', value: 'سیروپ وانیل طبیعی' },
   ],
+  default: [
+    { label: 'وزن / حجم', value: '۳۰۰ گرم' },
+    { label: 'تولید', value: 'پخت تازه روزانه' },
+    { label: 'مواد اولیه', value: 'طبیعی و دست‌ساز' },
+    { label: 'بسته‌بندی', value: 'مناسب ارسال و بیرون‌بر' },
+  ],
 };
+
+export function getQuickSpecsForCategory(category: ProductCategory) {
+  return QUICK_SPECS_BY_CATEGORY[category] ?? QUICK_SPECS_BY_CATEGORY.default;
+}
 
 export const CATEGORY_PRESETS: CategoryPreset[] = [
   {
@@ -54,8 +99,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       subtitle: '',
       freshnessNote: '',
       imageUrl: '/src/assets/images/bread_sourdough_artisan_1797245896991.jpg',
-      imageZoom: 1,
-      imageOffsetY: 0,
+      slideTransforms: createDefaultSlideTransforms(),
       price: '165000',
       originalPrice: '190000',
       unitLabel: 'هر قرص ۵۰۰ گرمی',
@@ -88,8 +132,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       subtitle: '',
       freshnessNote: '',
       imageUrl: '/src/assets/images/cake_pistachio_raspberry_1797245899057.jpg',
-      imageZoom: 1,
-      imageOffsetY: 0,
+      slideTransforms: createDefaultSlideTransforms(),
       price: '215000',
       originalPrice: '245000',
       unitLabel: 'هر اسلایس ۱۸۰ گرمی',
@@ -122,8 +165,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       subtitle: '',
       freshnessNote: '',
       imageUrl: '/src/assets/images/drink_hot_latte_art_1797245898529.jpg',
-      imageZoom: 1,
-      imageOffsetY: 0,
+      slideTransforms: createDefaultSlideTransforms(),
       price: '145000',
       originalPrice: '165000',
       unitLabel: 'فنجان ۳۰۰ میلی‌لیتر',
@@ -156,8 +198,7 @@ export const CATEGORY_PRESETS: CategoryPreset[] = [
       subtitle: '',
       freshnessNote: '',
       imageUrl: '/src/assets/images/drink_iced_matcha_latte_1797245898630.jpg',
-      imageZoom: 1,
-      imageOffsetY: 0,
+      slideTransforms: createDefaultSlideTransforms(),
       price: '175000',
       originalPrice: '',
       unitLabel: 'لیوان ۳۵۰ میلی‌لیتر',
