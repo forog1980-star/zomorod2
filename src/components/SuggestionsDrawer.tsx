@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  ArrowRight,
   ArrowUpLeft,
   BookmarkPlus,
   Layers,
@@ -171,8 +172,8 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E2DCD3] bg-[#174C3C] px-6 py-4 text-white">
-          <div>
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2DCD3] bg-[#174C3C] px-6 py-4 text-white">
+          <div className="min-w-0">
             <h2 className="text-base font-extrabold text-white">
               پیشنهاد محتوا و بانک محصولات شما
             </h2>
@@ -180,14 +181,24 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
               انواع نان، کیک، شیرینی و نوشیدنی‌های دلخواه خود را اضافه کنید و هر زمان با یک کلیک اجرا کنید
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-            aria-label="بستن"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-9 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              مرحله قبل
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+              aria-label="بستن"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Action Bar + Category Filter */}
@@ -467,10 +478,7 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => {
-                        onApplySuggestion(item);
-                        onClose();
-                      }}
+                      onClick={() => onApplySuggestion(item)}
                       className="flex h-9 items-center gap-1 rounded-lg bg-[#174C3C] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] whitespace-nowrap"
                     >
                       اجرا در استوری
@@ -521,6 +529,21 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
               </div>
             )}
           </div>
+        </div>
+
+        {/* Footer Back Step */}
+        <div className="flex items-center justify-between border-t border-[#E8DED2] bg-[#EDE2D2] px-6 py-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8794B] bg-white px-3.5 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap"
+          >
+            <ArrowRight className="h-3.5 w-3.5" />
+            بازگشت به مرحله قبل
+          </button>
+          <span className="tabular-fa text-[11px] font-medium text-[#897B6D]">
+            {toPersianDigits(filtered.length)} محصول نمایش داده شده
+          </span>
         </div>
       </aside>
     </div>

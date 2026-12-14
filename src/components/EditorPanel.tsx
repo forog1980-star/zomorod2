@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  ArrowRight,
   ImagePlus,
   Link2,
   Plus,
@@ -35,6 +36,8 @@ interface EditorPanelProps {
   onDeleteCategory: (id: string) => void;
   onImageFileSelected: (file: File, targetSlide?: 'all' | 1 | 2 | 3) => void;
   onOpenImageSettings: () => void;
+  canGoBack?: boolean;
+  onGoBack?: () => void;
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
@@ -47,6 +50,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onDeleteCategory,
   onImageFileSelected,
   onOpenImageSettings,
+  canGoBack = false,
+  onGoBack,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadTargetRef = useRef<'all' | 1 | 2 | 3>('all');
@@ -654,14 +659,19 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       <div className="flex items-center justify-between border-t border-[#E2DCD3] bg-[#E6DFD5] px-5 py-3">
         <button
           type="button"
-          onClick={() =>
-            onTabChange(
-              activeTab === 'link' ? 'price' : activeTab === 'price' ? 'intro' : 'intro'
-            )
-          }
-          disabled={activeTab === 'intro'}
-          className="h-9 rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] disabled:opacity-40 whitespace-nowrap"
+          onClick={() => {
+            if (activeTab === 'intro' && onGoBack && canGoBack) {
+              onGoBack();
+            } else {
+              onTabChange(
+                activeTab === 'link' ? 'price' : activeTab === 'price' ? 'intro' : 'intro'
+              );
+            }
+          }}
+          disabled={activeTab === 'intro' && !canGoBack}
+          className="flex h-9 items-center gap-1 rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] disabled:opacity-40 whitespace-nowrap"
         >
+          <ArrowRight className="h-3.5 w-3.5" />
           مرحله قبل
         </button>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Download,
   Eye,
@@ -698,6 +699,15 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
                 طراحی لایه‌ای هوشمند
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-8 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              مرحله قبل
+            </button>
 
             <button
               type="button"
@@ -1502,6 +1512,21 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
             </div>
           </div>
         )}
+
+        {/* Footer Back Step */}
+        <div className="flex items-center justify-between border-t border-[#E8DED2] bg-[#EDE2D2] px-6 py-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8794B] bg-white px-3.5 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap"
+          >
+            <ArrowRight className="h-3.5 w-3.5" />
+            بازگشت به مرحله قبل
+          </button>
+          <span className="text-[11px] font-medium text-[#897B6D]">
+            تغییرات لایه‌ها به‌صورت زنده روی خروجی نهایی اعمال می‌شوند
+          </span>
+        </div>
       </aside>
     </div>
   );

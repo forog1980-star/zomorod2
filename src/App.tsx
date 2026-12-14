@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Eye } from 'lucide-react';
+import { ArrowRight, Download, Eye } from 'lucide-react';
 import {
   BAKERY_SUGGESTIONS,
   CATEGORY_PRESETS,
@@ -227,6 +227,202 @@ export default function App() {
   const [layersOpen, setLayersOpen] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
+  type OverlayKind = 'none' | 'suggestions' | 'layers' | 'player' | 'single-preview';
+  interface NavStepSnapshot {
+    view: 'story' | 'image-settings';
+    tab: EditorTab;
+    overlay: OverlayKind;
+    singleSlide?: 1 | 2 | 3 | null;
+    playerSlide?: 1 | 2 | 3;
+  }
+
+  const [navHistory, setNavHistory] = useState<NavStepSnapshot[]>([]);
+
+  const getCurrentNavSnapshot = useCallback((): NavStepSnapshot => {
+    const overlay: OverlayKind = layersOpen
+      ? 'layers'
+      : suggestionsOpen
+      ? 'suggestions'
+      : playerState.open
+      ? 'player'
+      : singlePreviewSlide !== null
+      ? 'single-preview'
+      : 'none';
+    return {
+      view: activeView,
+      tab: activeTab,
+      overlay,
+      singleSlide: singlePreviewSlide,
+      playerSlide: playerState.initialSlide,
+    };
+  }, [
+    activeTab,
+    activeView,
+    layersOpen,
+    playerState.initialSlide,
+    playerState.open,
+    singlePreviewSlide,
+    suggestionsOpen,
+  ]);
+
+  const applyNavSnapshot = useCallback((snap: NavStepSnapshot) => {
+    setActiveView(snap.view);
+    setActiveTab(snap.tab);
+    setSuggestionsOpen(snap.overlay === 'suggestions');
+    setLayersOpen(snap.overlay === 'layers');
+    setPlayerState((prev) => ({
+      open: snap.overlay === 'player',
+      initialSlide: snap.playerSlide ?? prev.initialSlide,
+    }));
+    setSinglePreviewSlide(
+      snap.overlay === 'single-preview' ? snap.singleSlide ?? 1 : null
+    );
+  }, []);
+
+  const pushCurrentStep = useCallback(() => {
+    const cur = getCurrentNavSnapshot();
+    setNavHistory((prev) => {
+      const last = prev[prev.length - 1];
+      if (
+        last &&
+        last.view === cur.view &&
+        last.tab === cur.tab &&
+        last.overlay === cur.overlay &&
+        last.singleSlide === cur.singleSlide
+      ) {
+        return prev;
+      }
+      return [...prev.slice(-29), cur];
+    });
+  }, [getCurrentNavSnapshot]);
+
+  const navigateToView = useCallback(
+    (nextView: 'story' | 'image-settings') => {
+      if (
+        activeView === nextView &&
+        !suggestionsOpen &&
+        !layersOpen &&
+        !playerState.open &&
+        singlePreviewSlide === null
+      ) {
+        return;
+      }
+      pushCurrentStep();
+      setSuggestionsOpen(false);
+      setLayersOpen(false);
+      setPlayerState((prev) => ({ ...prev, open: false }));
+      setSinglePreviewSlide(null);
+      setActiveView(nextView);
+    },
+    [
+      activeView,
+      layersOpen,
+      playerState.open,
+      pushCurrentStep,
+      singlePreviewSlide,
+      suggestionsOpen,
+    ]
+  );
+
+  const navigateToTab = useCallback(
+    (nextTab: EditorTab) => {
+      if (activeView === 'story' && activeTab === nextTab) return;
+      pushCurrentStep();
+      setActiveView('story');
+      setActiveTab(nextTab);
+    },
+    [activeTab, activeView, pushCurrentStep]
+  );
+
+  const openSuggestionsDrawer = useCallback(() => {
+    if (suggestionsOpen) return;
+    pushCurrentStep();
+    setLayersOpen(false);
+    setPlayerState((prev) => ({ ...prev, open: false }));
+    setSinglePreviewSlide(null);
+    setSuggestionsOpen(true);
+  }, [pushCurrentStep, suggestionsOpen]);
+
+  const openLayersFromSuggestions = useCallback(() => {
+    pushCurrentStep();
+    setSuggestionsOpen(false);
+    setLayersOpen(true);
+  }, [pushCurrentStep]);
+
+  const openStoryPlayer = useCallback(
+    (initialSlide: 1 | 2 | 3 = 1) => {
+      pushCurrentStep();
+      setSuggestionsOpen(false);
+      setLayersOpen(false);
+      setSinglePreviewSlide(null);
+      setPlayerState({ open: true, initialSlide });
+    },
+    [pushCurrentStep]
+  );
+
+  const openSinglePreview = useCallback(
+    (slideNum: 1 | 2 | 3) => {
+      pushCurrentStep();
+      setSinglePreviewSlide(slideNum);
+    },
+    [pushCurrentStep]
+  );
+
+  const canGoBack =
+    navHistory.length > 0 ||
+    activeView !== 'story' ||
+    activeTab !== 'intro' ||
+    suggestionsOpen ||
+    layersOpen ||
+    playerState.open ||
+    singlePreviewSlide !== null;
+
+  const handleGoBackStep = useCallback(() => {
+    if (navHistory.length > 0) {
+      const previous = navHistory[navHistory.length - 1];
+      setNavHistory((prev) => prev.slice(0, -1));
+      applyNavSnapshot(previous);
+      return;
+    }
+
+    if (layersOpen) {
+      setLayersOpen(false);
+      return;
+    }
+    if (suggestionsOpen) {
+      setSuggestionsOpen(false);
+      return;
+    }
+    if (playerState.open) {
+      setPlayerState((prev) => ({ ...prev, open: false }));
+      return;
+    }
+    if (singlePreviewSlide !== null) {
+      setSinglePreviewSlide(null);
+      return;
+    }
+    if (activeView === 'image-settings') {
+      setActiveView('story');
+      return;
+    }
+    if (activeTab === 'link') {
+      setActiveTab('price');
+      return;
+    }
+    if (activeTab === 'price') {
+      setActiveTab('intro');
+    }
+  }, [
+    activeTab,
+    activeView,
+    applyNavSnapshot,
+    layersOpen,
+    navHistory,
+    playerState.open,
+    singlePreviewSlide,
+    suggestionsOpen,
+  ]);
+
   useEffect(() => {
     try {
       const safeSlideImages: Partial<Record<1 | 2 | 3, string>> = {};
@@ -386,6 +582,7 @@ export default function App() {
     (item: BakerySuggestion) => {
       if (item.presetId) {
         handleApplyPreset(item.presetId);
+        navigateToView('story');
         return;
       }
       if (item.customProduct) {
@@ -405,10 +602,11 @@ export default function App() {
           slideTransforms: createDefaultSlideTransforms(),
           autoColorMatch: true,
         }));
+        navigateToView('story');
         showToast(`محصول «${cp.name}» در استوری‌ساز بارگذاری شد`);
       }
     },
-    [handleApplyPreset, showToast]
+    [handleApplyPreset, navigateToView, showToast]
   );
 
   const handleImageFileSelected = useCallback(
@@ -568,16 +766,25 @@ export default function App() {
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#113B2E] bg-[#174C3C] px-4 text-white shadow-xs lg:gap-8 lg:px-8">
         <button
           type="button"
-          onClick={() => setActiveView('story')}
+          onClick={() => navigateToView('story')}
           className="text-base font-extrabold tracking-tight text-white transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
         >
           کافه بیکری زمرد
         </button>
 
-        <nav className="hidden items-center gap-6 text-xs font-semibold text-white/80 md:flex lg:gap-7">
+        <nav className="hidden items-center gap-5 text-xs font-semibold text-white/80 md:flex lg:gap-6">
           <button
             type="button"
-            onClick={() => setActiveView('story')}
+            onClick={handleGoBackStep}
+            disabled={!canGoBack}
+            className="flex h-8 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
+          >
+            <ArrowRight className="h-3.5 w-3.5" />
+            بازگشت مرحله قبل
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateToView('story')}
             className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
               activeView === 'story'
                 ? 'border-b-2 border-[#DCE8DF] text-white'
@@ -588,7 +795,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveView('image-settings')}
+            onClick={() => navigateToView('image-settings')}
             className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
               activeView === 'image-settings'
                 ? 'border-b-2 border-[#DCE8DF] text-white'
@@ -599,14 +806,14 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setPlayerState({ open: true, initialSlide: 1 })}
+            onClick={() => openStoryPlayer(1)}
             className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
           >
             پخش استوری
           </button>
           <button
             type="button"
-            onClick={() => setSuggestionsOpen(true)}
+            onClick={openSuggestionsDrawer}
             className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
           >
             پیشنهاد محتوا
@@ -638,7 +845,16 @@ export default function App() {
       <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E8DED2] bg-[#EDE2D2] px-4 py-2 md:hidden">
         <button
           type="button"
-          onClick={() => setActiveView('story')}
+          onClick={handleGoBackStep}
+          disabled={!canGoBack}
+          className="flex h-8 items-center gap-1 rounded-md border border-[#B8794B] bg-white px-2.5 text-xs font-semibold text-[#7E4D29] disabled:opacity-40 whitespace-nowrap shrink-0"
+        >
+          <ArrowRight className="h-3.5 w-3.5" />
+          مرحله قبل
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateToView('story')}
           className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
             activeView === 'story'
               ? 'bg-[#174C3C] text-white'
@@ -649,7 +865,7 @@ export default function App() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveView('image-settings')}
+          onClick={() => navigateToView('image-settings')}
           className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
             activeView === 'image-settings'
               ? 'bg-[#174C3C] text-white'
@@ -660,14 +876,14 @@ export default function App() {
         </button>
         <button
           type="button"
-          onClick={() => setPlayerState({ open: true, initialSlide: 1 })}
+          onClick={() => openStoryPlayer(1)}
           className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           پخش استوری
         </button>
         <button
           type="button"
-          onClick={() => setSuggestionsOpen(true)}
+          onClick={openSuggestionsDrawer}
           className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
         >
           پیشنهاد محتوا
@@ -693,7 +909,7 @@ export default function App() {
           onClearSlideImage={handleClearSlideImage}
           onSyncSlideImageToAll={handleSyncSlideImageToAll}
           onReExtractColor={() => void runColorExtraction(product.imageUrl, true)}
-          onBackToStory={() => setActiveView('story')}
+          onBackToStory={handleGoBackStep}
           onDownloadSlide={handleDownloadSingle}
           downloadingTarget={downloadingTarget}
         />
@@ -705,14 +921,16 @@ export default function App() {
           <section className="w-full shrink-0 lg:h-full lg:w-[375px] xl:w-[395px]">
             <EditorPanel
               activeTab={activeTab}
-              onTabChange={setActiveTab}
+              onTabChange={navigateToTab}
               product={product}
               onChange={setProduct}
               categories={categories}
               onAddCategory={handleAddCategory}
               onDeleteCategory={handleDeleteCategory}
               onImageFileSelected={handleImageFileSelected}
-              onOpenImageSettings={() => setActiveView('image-settings')}
+              onOpenImageSettings={() => navigateToView('image-settings')}
+              canGoBack={canGoBack}
+              onGoBack={handleGoBackStep}
             />
           </section>
 
@@ -759,7 +977,7 @@ export default function App() {
                       <div className="flex items-center justify-between gap-2 px-0.5">
                         <button
                           type="button"
-                          onClick={() => setActiveTab(slide.tab)}
+                          onClick={() => navigateToTab(slide.tab)}
                           className="min-w-0 text-right transition-colors hover:text-[#174C3C]"
                         >
                           <span className="block truncate text-xs font-bold text-[#49382F]">
@@ -772,7 +990,7 @@ export default function App() {
 
                         <button
                           type="button"
-                          onClick={() => setSinglePreviewSlide(slide.num)}
+                          onClick={() => openSinglePreview(slide.num)}
                           className="flex h-8 items-center gap-1 rounded-md border border-[#E5D8C7] bg-white px-2 text-[11px] font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] whitespace-nowrap shrink-0"
                         >
                           <Eye className="h-3.5 w-3.5 text-[#174C3C]" />
@@ -781,7 +999,7 @@ export default function App() {
                       </div>
 
                       <div
-                        onClick={() => setActiveTab(slide.tab)}
+                        onClick={() => navigateToTab(slide.tab)}
                         className={`group w-full cursor-pointer overflow-hidden rounded-[20px] shadow-sm ring-1 transition-all duration-150 ${
                           activeTab === slide.tab
                             ? 'ring-2 ring-[#174C3C] ring-offset-2 ring-offset-[#F5EBDD]'
@@ -850,7 +1068,7 @@ export default function App() {
         slideNumber={singlePreviewSlide}
         product={product}
         palette={storyPalette}
-        onClose={() => setSinglePreviewSlide(null)}
+        onClose={handleGoBackStep}
         onDownloadSlide={handleDownloadSingle}
         isDownloading={downloadingTarget !== null}
       />
@@ -860,13 +1078,13 @@ export default function App() {
         initialSlide={playerState.initialSlide}
         product={product}
         palette={storyPalette}
-        onClose={() => setPlayerState((prev) => ({ ...prev, open: false }))}
+        onClose={handleGoBackStep}
         onDownloadSlide={handleDownloadSingle}
       />
 
       <SuggestionsDrawer
         open={suggestionsOpen}
-        onClose={() => setSuggestionsOpen(false)}
+        onClose={handleGoBackStep}
         categories={categories}
         suggestions={suggestions}
         currentProduct={product}
@@ -874,12 +1092,12 @@ export default function App() {
         onAddSuggestion={handleAddSuggestion}
         onDeleteSuggestion={handleDeleteSuggestion}
         onApplySuggestion={handleApplySuggestion}
-        onOpenLayersEditor={() => setLayersOpen(true)}
+        onOpenLayersEditor={openLayersFromSuggestions}
       />
 
       <EditableLayersDrawer
         open={layersOpen}
-        onClose={() => setLayersOpen(false)}
+        onClose={handleGoBackStep}
         product={product}
         onChange={setProduct}
         onImageFileSelected={(file) => handleImageFileSelected(file, 'all')}

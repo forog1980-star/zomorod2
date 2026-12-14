@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Download, X } from 'lucide-react';
+import { ArrowRight, Download, X } from 'lucide-react';
 import { ComputedStoryPalette, StoryProduct } from '../types/story';
 import { getSlideTheme } from '../utils/colorExtractor';
 import { ResponsiveSlideFrame } from './ResponsiveSlideFrame';
@@ -58,6 +58,14 @@ export const SingleSlidePreviewModal: React.FC<SingleSlidePreviewModalProps> = (
           </span>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-9 items-center gap-1 rounded-lg bg-white/15 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/25 whitespace-nowrap shrink-0"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              مرحله قبل
+            </button>
             <button
               type="button"
               onClick={() => onDownloadSlide(slideNumber)}

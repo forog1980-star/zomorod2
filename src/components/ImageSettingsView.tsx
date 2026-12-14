@@ -474,10 +474,10 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
           <button
             type="button"
             onClick={onBackToStory}
-            className="flex h-8 items-center gap-1 rounded-lg border border-[#B8794B] bg-white px-2.5 text-[11px] font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
+            className="flex h-8 items-center gap-1 rounded-lg border border-[#B8794B] bg-white px-3 text-[11px] font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
           >
             <ArrowRight className="h-3.5 w-3.5" />
-            نمای استوری
+            بازگشت مرحله قبل
           </button>
         </div>
 
@@ -2048,6 +2048,19 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             </div>
           </div>
         </div>
+        <div className="flex items-center justify-between gap-2 border-t border-[#E2DCD3] pt-4">
+          <button
+            type="button"
+            onClick={onBackToStory}
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8794B] bg-white px-3.5 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
+          >
+            <ArrowRight className="h-3.5 w-3.5" />
+            بازگشت به مرحله قبل
+          </button>
+          <span className="text-[11px] font-medium text-[#73685E]">
+            تنظیمات خودکار ذخیره می‌شوند
+          </span>
+        </div>
       </section>
 
       {/* Left Column (RTL): Sticky Full-Frame Live Preview Stage */}
@@ -2062,34 +2075,45 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#E1DAD0] p-1">
-            {(
-              [
-                { id: 1, label: 'اسلاید ۱' },
-                { id: 2, label: 'اسلاید ۲' },
-                { id: 3, label: 'اسلاید ۳' },
-                { id: 'all', label: 'هر ۳ اسلاید' },
-              ] as Array<{ id: 1 | 2 | 3 | 'all'; label: string }>
-            ).map((opt) => (
-              <button
-                key={String(opt.id)}
-                type="button"
-                onClick={() => {
-                  setPreviewMode(opt.id);
-                  if (opt.id !== 'all') {
-                    setFramingSlide(opt.id);
-                    setGradientSlide(opt.id);
-                  }
-                }}
-                className={`h-8 rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  previewMode === opt.id
-                    ? 'bg-white text-[#174C3C] shadow-xs'
-                    : 'text-[#73685E] hover:text-[#49382F]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onBackToStory}
+              className="flex h-9 items-center gap-1 rounded-lg border border-[#B8794B] bg-white px-3 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              مرحله قبل
+            </button>
+
+            <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#E1DAD0] p-1">
+              {(
+                [
+                  { id: 1, label: 'اسلاید ۱' },
+                  { id: 2, label: 'اسلاید ۲' },
+                  { id: 3, label: 'اسلاید ۳' },
+                  { id: 'all', label: 'هر ۳ اسلاید' },
+                ] as Array<{ id: 1 | 2 | 3 | 'all'; label: string }>
+              ).map((opt) => (
+                <button
+                  key={String(opt.id)}
+                  type="button"
+                  onClick={() => {
+                    setPreviewMode(opt.id);
+                    if (opt.id !== 'all') {
+                      setFramingSlide(opt.id);
+                      setGradientSlide(opt.id);
+                    }
+                  }}
+                  className={`h-8 rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    previewMode === opt.id
+                      ? 'bg-white text-[#174C3C] shadow-xs'
+                      : 'text-[#73685E] hover:text-[#49382F]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
