@@ -119,6 +119,10 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
     filter: filterParts.join(' '),
   };
 
+  const photoShape = t.photoShape ?? 'auto';
+  const photoBorder = t.photoBorder ?? 'thin';
+  const storyFrameStyle = product.storyFrameStyle ?? 'single';
+
   const photoRadiusPx = Math.max(0, Math.min(36, t.radius));
   const photoShadowCss =
     t.shadowBlur > 0 && t.shadowOpacity > 0
@@ -127,6 +131,63 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
           t.shadowOpacity / 100
         )}`
       : undefined;
+
+  const photoBorderCss =
+    photoBorder === 'none'
+      ? 'none'
+      : photoBorder === 'thick'
+      ? `3px solid ${theme.border}`
+      : photoBorder === 'double'
+      ? '3px solid rgba(255, 255, 255, 0.92)'
+      : `1px solid ${theme.border}`;
+
+  const getPhotoFrameBoxStyle = (slideNum: 1 | 2 | 3): React.CSSProperties => {
+    const baseRadius =
+      photoShape === 'circle'
+        ? '9999px'
+        : photoShape === 'arch'
+        ? '999px 999px 14px 14px'
+        : `${photoRadiusPx}px`;
+
+    const base: React.CSSProperties = {
+      borderRadius: baseRadius,
+      border: photoBorderCss,
+      boxShadow:
+        photoBorder === 'double'
+          ? `${photoShadowCss ? `${photoShadowCss}, ` : ''}0 0 0 1px ${theme.border}`
+          : photoShadowCss,
+    };
+
+    if (photoShape === 'auto') {
+      return { ...base, width: '100%', height: '100%' };
+    }
+
+    const ratioMap: Record<Exclude<typeof photoShape, 'auto'>, string> = {
+      square: '1 / 1',
+      rectangle: '4 / 3',
+      portrait: '3 / 4',
+      arch: slideNum === 1 ? '4 / 5' : '4 / 5',
+      circle: '1 / 1',
+    };
+
+    if (slideNum === 1) {
+      return {
+        ...base,
+        aspectRatio: ratioMap[photoShape],
+        width: photoShape === 'portrait' || photoShape === 'circle' ? '92%' : '100%',
+        maxWidth: '100%',
+        maxHeight: '100%',
+      };
+    }
+
+    return {
+      ...base,
+      aspectRatio: ratioMap[photoShape],
+      height: '100%',
+      maxHeight: '100%',
+      maxWidth: '100%',
+    };
+  };
 
   const renderPhotoOverlays = () => (
     <>
@@ -286,12 +347,30 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
         />
       )}
 
-      {/* Single clean outer frame */}
-      {visibility.frame && (
-        <div
-          className="pointer-events-none absolute inset-[4%] rounded-[14px]"
-          style={{ border: `1.5px solid ${theme.frameBorder}` }}
-        />
+      {/* Configurable Outer Story Frame */}
+      {visibility.frame && storyFrameStyle !== 'none' && (
+        <>
+          <div
+            className="pointer-events-none absolute inset-[4%] rounded-[14px]"
+            style={{
+              border:
+                storyFrameStyle === 'bold'
+                  ? `3px solid ${theme.frameBorder}`
+                  : storyFrameStyle === 'dashed'
+                  ? `1.5px dashed ${theme.frameBorder}`
+                  : `1.5px solid ${theme.frameBorder}`,
+            }}
+          />
+          {storyFrameStyle === 'double' && (
+            <div
+              className="pointer-events-none absolute inset-[5.4%] rounded-[10px]"
+              style={{
+                border: `1px solid ${theme.frameBorder}`,
+                opacity: 0.65,
+              }}
+            />
+          )}
+        </>
       )}
 
       {onlyPhotoVisible ? (
@@ -325,29 +404,27 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
           {slideNumber === 1 && (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[4%]">
               {visibility.photo && (
-                <div
-                  className="relative min-h-0 w-full flex-1 overflow-hidden"
-                  style={{
-                    borderRadius: `${photoRadiusPx}px`,
-                    border: `1px solid ${theme.border}`,
-                    boxShadow: photoShadowCss,
-                  }}
-                >
-                  {slideImageUrl && !imgError ? (
-                    <>
-                      <img
-                        src={slideImageUrl}
-                        alt={product.name || 'تصویر محصول'}
-                        referrerPolicy="no-referrer"
-                        onError={() => setImgError(true)}
-                        className="h-full w-full object-cover transition-transform duration-150"
-                        style={imgStyle}
-                      />
-                      {renderPhotoOverlays()}
-                    </>
-                  ) : (
-                    renderFallbackArt()
-                  )}
+                <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+                  <div
+                    className="relative overflow-hidden"
+                    style={getPhotoFrameBoxStyle(1)}
+                  >
+                    {slideImageUrl && !imgError ? (
+                      <>
+                        <img
+                          src={slideImageUrl}
+                          alt={product.name || 'تصویر محصول'}
+                          referrerPolicy="no-referrer"
+                          onError={() => setImgError(true)}
+                          className="h-full w-full object-cover transition-transform duration-150"
+                          style={imgStyle}
+                        />
+                        {renderPhotoOverlays()}
+                      </>
+                    ) : (
+                      renderFallbackArt()
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -372,30 +449,30 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
             <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[3%]">
               {visibility.photo && (
                 <div
-                  className={`relative w-full min-h-0 flex-1 overflow-hidden ${
+                  className={`flex min-h-0 w-full flex-1 items-center justify-center ${
                     validSpecs.length > 0 ? 'max-h-[38%]' : 'max-h-[48%]'
                   }`}
-                  style={{
-                    borderRadius: `${photoRadiusPx}px`,
-                    border: `1px solid ${theme.border}`,
-                    boxShadow: photoShadowCss,
-                  }}
                 >
-                  {slideImageUrl && !imgError ? (
-                    <>
-                      <img
-                        src={slideImageUrl}
-                        alt={product.name || 'تصویر محصول'}
-                        referrerPolicy="no-referrer"
-                        onError={() => setImgError(true)}
-                        className="h-full w-full object-cover"
-                        style={imgStyle}
-                      />
-                      {renderPhotoOverlays()}
-                    </>
-                  ) : (
-                    renderFallbackArt()
-                  )}
+                  <div
+                    className="relative overflow-hidden"
+                    style={getPhotoFrameBoxStyle(2)}
+                  >
+                    {slideImageUrl && !imgError ? (
+                      <>
+                        <img
+                          src={slideImageUrl}
+                          alt={product.name || 'تصویر محصول'}
+                          referrerPolicy="no-referrer"
+                          onError={() => setImgError(true)}
+                          className="h-full w-full object-cover"
+                          style={imgStyle}
+                        />
+                        {renderPhotoOverlays()}
+                      </>
+                    ) : (
+                      renderFallbackArt()
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -498,30 +575,30 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
             <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-[3.5%]">
               {visibility.photo && (
                 <div
-                  className={`relative w-full min-h-0 flex-1 overflow-hidden ${
+                  className={`flex min-h-0 w-full flex-1 items-center justify-center ${
                     product.showQrCode ? 'max-h-[41%]' : 'max-h-[50%]'
                   }`}
-                  style={{
-                    borderRadius: `${photoRadiusPx}px`,
-                    border: `1px solid ${theme.border}`,
-                    boxShadow: photoShadowCss,
-                  }}
                 >
-                  {slideImageUrl && !imgError ? (
-                    <>
-                      <img
-                        src={slideImageUrl}
-                        alt={product.name || 'تصویر محصول'}
-                        referrerPolicy="no-referrer"
-                        onError={() => setImgError(true)}
-                        className="h-full w-full object-cover"
-                        style={imgStyle}
-                      />
-                      {renderPhotoOverlays()}
-                    </>
-                  ) : (
-                    renderFallbackArt()
-                  )}
+                  <div
+                    className="relative overflow-hidden"
+                    style={getPhotoFrameBoxStyle(3)}
+                  >
+                    {slideImageUrl && !imgError ? (
+                      <>
+                        <img
+                          src={slideImageUrl}
+                          alt={product.name || 'تصویر محصول'}
+                          referrerPolicy="no-referrer"
+                          onError={() => setImgError(true)}
+                          className="h-full w-full object-cover"
+                          style={imgStyle}
+                        />
+                        {renderPhotoOverlays()}
+                      </>
+                    ) : (
+                      renderFallbackArt()
+                    )}
+                  </div>
                 </div>
               )}
 

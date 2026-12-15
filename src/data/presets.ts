@@ -50,6 +50,8 @@ export const DEFAULT_SLIDE_TRANSFORM: SlideImageTransform = {
   shadowOpacity: 32,
   shadowColor: '#1A120B',
   shadowOffsetY: 12,
+  photoShape: 'auto',
+  photoBorder: 'thin',
 };
 
 export function resolveSlideTransform(

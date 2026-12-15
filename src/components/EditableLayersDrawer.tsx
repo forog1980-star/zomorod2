@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import {
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   Download,
   Eye,
@@ -138,13 +137,49 @@ function buildEmbeddedPhotoLayeredFile(
   const topShift = showBrand && product.brandPosition === 'top' ? 86 : 0;
   const bottomReserve = showBrand && product.brandPosition === 'bottom' ? 86 : 0;
 
-  const photoBox = onlyPhoto
+  const rawSlot = onlyPhoto
     ? { x: 0, y: 0, w: 1080, h: 1920, r: 0 }
     : slideNum === 1
     ? { x: 96, y: 128 + topShift, w: 888, h: 1360 - topShift - bottomReserve, r: radius }
     : slideNum === 2
     ? { x: 96, y: 128 + topShift, w: 888, h: 750 - Math.round((topShift + bottomReserve) * 0.5), r: radius }
     : { x: 96, y: 128 + topShift, w: 888, h: 810 - Math.round((topShift + bottomReserve) * 0.5), r: radius };
+
+  const photoShape = t.photoShape ?? 'auto';
+  const photoBorder = t.photoBorder ?? 'thin';
+  const storyFrameStyle = product.storyFrameStyle ?? 'single';
+
+  const photoBox = (() => {
+    if (onlyPhoto || photoShape === 'auto') return rawSlot;
+    const ratio =
+      photoShape === 'rectangle'
+        ? 4 / 3
+        : photoShape === 'portrait'
+        ? 3 / 4
+        : photoShape === 'arch'
+        ? 4 / 5
+        : 1;
+    const shrink = photoShape === 'circle' || photoShape === 'portrait' ? 0.92 : 1;
+    let w = rawSlot.w * shrink;
+    let h = w / ratio;
+    if (h > rawSlot.h) {
+      h = rawSlot.h;
+      w = h * ratio;
+    }
+    const r =
+      photoShape === 'circle'
+        ? Math.round(Math.min(w, h) / 2)
+        : photoShape === 'arch'
+        ? Math.round(w / 2)
+        : rawSlot.r;
+    return {
+      x: Math.round(rawSlot.x + (rawSlot.w - w) / 2),
+      y: Math.round(rawSlot.y + (rawSlot.h - h) / 2),
+      w: Math.round(w),
+      h: Math.round(h),
+      r,
+    };
+  })();
 
   const safeHref =
     embeddedImageDataUrl && embeddedImageDataUrl.startsWith('data:image/')
@@ -159,6 +194,15 @@ function buildEmbeddedPhotoLayeredFile(
         )}" flood-color="${t.shadowColor}" flood-opacity="${(t.shadowOpacity / 100).toFixed(2)}" />
       </filter>`
     : '';
+
+  const photoStrokeAttr =
+    onlyPhoto || photoBorder === 'none'
+      ? ''
+      : photoBorder === 'double'
+      ? `stroke="#FFFFFF" stroke-width="8"`
+      : photoBorder === 'thick'
+      ? `stroke="${theme.border}" stroke-width="8"`
+      : `stroke="${theme.border}" stroke-width="2"`;
 
   const photoLayer = visibility.photo
     ? `
@@ -176,8 +220,8 @@ function buildEmbeddedPhotoLayeredFile(
           : ''
       }
       ${
-        !onlyPhoto
-          ? `<rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.w}" height="${photoBox.h}" rx="${photoBox.r}" fill="none" stroke="${theme.border}" stroke-width="2" />`
+        photoStrokeAttr
+          ? `<rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.w}" height="${photoBox.h}" rx="${photoBox.r}" fill="none" ${photoStrokeAttr} />`
           : ''
       }
     </g>`
@@ -228,9 +272,19 @@ function buildEmbeddedPhotoLayeredFile(
       </g>`
     : `<g id="layer-background" data-name="پس‌زمینه ساده"><rect x="0" y="0" width="1080" height="1920" fill="#FFFFFF" /></g>`;
 
-  const frameLayer = visibility.frame
-    ? `<g id="layer-outer-frame" data-name="قاب دور استوری"><rect x="44" y="44" width="992" height="1832" rx="38" fill="none" stroke="${theme.frameBorder}" stroke-width="4" /></g>`
-    : '';
+  const frameLayer =
+    visibility.frame && storyFrameStyle !== 'none'
+      ? `<g id="layer-outer-frame" data-name="قاب دور استوری">
+          <rect x="44" y="44" width="992" height="1832" rx="38" fill="none" stroke="${theme.frameBorder}" stroke-width="${
+          storyFrameStyle === 'bold' ? '8' : '4'
+        }"${storyFrameStyle === 'dashed' ? ' stroke-dasharray="16 12"' : ''} />
+          ${
+            storyFrameStyle === 'double'
+              ? `<rect x="58" y="58" width="964" height="1804" rx="28" fill="none" stroke="${theme.frameBorder}" stroke-width="2.5" opacity="0.65" />`
+              : ''
+          }
+        </g>`
+      : '';
 
   let contentLayers = '';
   if (slideNum === 1 && visibility.text) {
@@ -699,15 +753,6 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
                 طراحی لایه‌ای هوشمند
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-8 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
-            >
-              <ArrowRight className="h-3.5 w-3.5" />
-              مرحله قبل
-            </button>
 
             <button
               type="button"
@@ -1512,21 +1557,6 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
             </div>
           </div>
         )}
-
-        {/* Footer Back Step */}
-        <div className="flex items-center justify-between border-t border-[#E8DED2] bg-[#EDE2D2] px-6 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8794B] bg-white px-3.5 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap"
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            بازگشت به مرحله قبل
-          </button>
-          <span className="text-[11px] font-medium text-[#897B6D]">
-            تغییرات لایه‌ها به‌صورت زنده روی خروجی نهایی اعمال می‌شوند
-          </span>
-        </div>
       </aside>
     </div>
   );

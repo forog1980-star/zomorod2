@@ -1,5 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Download, Eye } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ChevronDown,
+  Download,
+  Eye,
+  Layers,
+  Menu,
+  Play,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react';
 import {
   BAKERY_SUGGESTIONS,
   CATEGORY_PRESETS,
@@ -87,6 +98,7 @@ const DEFAULT_SHOP_PREFS = {
   showBrandSignature: true,
   showEmeraldGem: true,
   brandPosition: 'top' as const,
+  storyFrameStyle: 'single' as const,
   stickers: createDefaultStickers(),
   slideGradients: createDefaultSlideGradients(),
 };
@@ -225,7 +237,29 @@ export default function App() {
   );
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
 
   type OverlayKind = 'none' | 'suggestions' | 'layers' | 'player' | 'single-preview';
   interface NavStepSnapshot {
@@ -348,6 +382,15 @@ export default function App() {
     setSuggestionsOpen(false);
     setLayersOpen(true);
   }, [pushCurrentStep]);
+
+  const openLayersDrawer = useCallback(() => {
+    if (layersOpen) return;
+    pushCurrentStep();
+    setSuggestionsOpen(false);
+    setPlayerState((prev) => ({ ...prev, open: false }));
+    setSinglePreviewSlide(null);
+    setLayersOpen(true);
+  }, [layersOpen, pushCurrentStep]);
 
   const openStoryPlayer = useCallback(
     (initialSlide: 1 | 2 | 3 = 1) => {
@@ -554,6 +597,7 @@ export default function App() {
         showBrandSignature: prev.showBrandSignature,
         showEmeraldGem: prev.showEmeraldGem,
         brandPosition: prev.brandPosition,
+        storyFrameStyle: prev.storyFrameStyle ?? 'single',
         stickers: prev.stickers,
         slideGradients: prev.slideGradients,
       }));
@@ -762,140 +806,170 @@ export default function App() {
 
   return (
     <div dir="rtl" className="flex min-h-screen flex-col bg-[#F5EBDD] text-[#49382F]">
-      {/* TOP BAR — Brand Emerald with Install App + Download All */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#113B2E] bg-[#174C3C] px-4 text-white shadow-xs lg:gap-8 lg:px-8">
-        <button
-          type="button"
-          onClick={() => navigateToView('story')}
-          className="text-base font-extrabold tracking-tight text-white transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
-        >
-          کافه بیکری زمرد
-        </button>
+      {/* TOP BAR — Clean Single Bar with Brand, Single Back Button, Dropdown Menu, Install App & Download All */}
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-2 border-b border-[#113B2E] bg-[#174C3C] px-3 text-white shadow-xs sm:gap-3 sm:px-5 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => navigateToView('story')}
+            className="truncate text-sm font-extrabold tracking-tight text-white transition-opacity hover:opacity-90 sm:text-base whitespace-nowrap"
+          >
+            کافه بیکری زمرد
+          </button>
 
-        <nav className="hidden items-center gap-5 text-xs font-semibold text-white/80 md:flex lg:gap-6">
           <button
             type="button"
             onClick={handleGoBackStep}
             disabled={!canGoBack}
-            className="flex h-8 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
+            aria-label="بازگشت مرحله قبل"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:text-xs whitespace-nowrap"
           >
-            <ArrowRight className="h-3.5 w-3.5" />
-            بازگشت مرحله قبل
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">بازگشت مرحله قبل</span>
+            <span className="sm:hidden">مرحله قبل</span>
           </button>
-          <button
-            type="button"
-            onClick={() => navigateToView('story')}
-            className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-              activeView === 'story'
-                ? 'border-b-2 border-[#DCE8DF] text-white'
-                : 'hover:text-white'
-            }`}
-          >
-            قالب‌های آماده
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToView('image-settings')}
-            className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-              activeView === 'image-settings'
-                ? 'border-b-2 border-[#DCE8DF] text-white'
-                : 'hover:text-white'
-            }`}
-          >
-            تنظیمات تصویر
-          </button>
-          <button
-            type="button"
-            onClick={() => openStoryPlayer(1)}
-            className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
-          >
-            پخش استوری
-          </button>
-          <button
-            type="button"
-            onClick={openSuggestionsDrawer}
-            className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
-          >
-            پیشنهاد محتوا
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="py-1 transition-colors hover:text-white whitespace-nowrap shrink-0"
-          >
-            بازنشانی
-          </button>
-        </nav>
+        </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Unified Navigation Dropdown Menu */}
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              className={`flex h-9 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors sm:h-10 sm:gap-1.5 sm:px-3 sm:text-xs whitespace-nowrap ${
+                menuOpen
+                  ? 'border-white bg-white text-[#174C3C]'
+                  : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+              }`}
+            >
+              <Menu className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">منو و تنظیمات</span>
+              <span className="sm:hidden">منو</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                  menuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute left-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-[#E5D8C7] bg-white py-1.5 text-[#49382F] shadow-xl"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigateToView('story');
+                  }}
+                  className={`flex w-full items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-semibold transition-colors ${
+                    activeView === 'story'
+                      ? 'bg-[#DCE8DF] text-[#174C3C]'
+                      : 'hover:bg-[#F5EBDD]'
+                  }`}
+                >
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#174C3C]" />
+                  <span>قالب‌های آماده (صفحه اصلی)</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigateToView('image-settings');
+                  }}
+                  className={`flex w-full items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-semibold transition-colors ${
+                    activeView === 'image-settings'
+                      ? 'bg-[#DCE8DF] text-[#174C3C]'
+                      : 'hover:bg-[#F5EBDD]'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#174C3C]" />
+                  <span>تنظیمات تصویر، قاب و نور</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openStoryPlayer(1);
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-semibold transition-colors hover:bg-[#F5EBDD]"
+                >
+                  <Play className="h-4 w-4 shrink-0 text-[#B8794B]" />
+                  <span>پخش خودکار استوری</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openSuggestionsDrawer();
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-semibold transition-colors hover:bg-[#F5EBDD]"
+                >
+                  <Eye className="h-4 w-4 shrink-0 text-[#174C3C]" />
+                  <span>پیشنهاد محتوا و محصولات</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openLayersDrawer();
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-semibold transition-colors hover:bg-[#F5EBDD]"
+                >
+                  <Layers className="h-4 w-4 shrink-0 text-[#174C3C]" />
+                  <span>ویرایشگر لایه‌ها و خروجی SVG</span>
+                </button>
+
+                <div className="my-1 border-t border-[#E8DED2]" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleReset();
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#F5EBDD]"
+                >
+                  <RotateCcw className="h-4 w-4 shrink-0 text-[#B8794B]" />
+                  <span>بازنشانی تنظیمات</span>
+                </button>
+              </div>
+            )}
+          </div>
+
           <PWAInstallButton variant="header" />
+
           <button
             type="button"
             onClick={handleDownloadAll}
             disabled={downloadingTarget !== null}
-            className="flex h-10 items-center gap-2 rounded-lg bg-white px-3.5 text-xs font-bold text-[#174C3C] shadow-xs transition-colors hover:bg-[#DCE8DF] disabled:opacity-60 whitespace-nowrap shrink-0 sm:px-4"
+            className="flex h-9 items-center gap-1.5 rounded-lg bg-white px-2.5 text-[11px] font-bold text-[#174C3C] shadow-xs transition-colors hover:bg-[#DCE8DF] disabled:opacity-60 sm:h-10 sm:gap-2 sm:px-4 sm:text-xs whitespace-nowrap shrink-0"
           >
-            <Download className="h-3.5 w-3.5" />
-            {downloadingTarget === 'all' ? 'در حال ساخت...' : 'دانلود هر ۳ اسلاید'}
+            <Download className="h-3.5 w-3.5 shrink-0" />
+            {downloadingTarget === 'all' ? (
+              'در حال ساخت...'
+            ) : (
+              <>
+                <span className="hidden sm:inline">دانلود هر ۳ اسلاید</span>
+                <span className="sm:hidden">دانلود ۳ اسلاید</span>
+              </>
+            )}
           </button>
         </div>
       </header>
-
-      {/* Mobile Compact View Switcher (only visible below md breakpoint) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E8DED2] bg-[#EDE2D2] px-4 py-2 md:hidden">
-        <button
-          type="button"
-          onClick={handleGoBackStep}
-          disabled={!canGoBack}
-          className="flex h-8 items-center gap-1 rounded-md border border-[#B8794B] bg-white px-2.5 text-xs font-semibold text-[#7E4D29] disabled:opacity-40 whitespace-nowrap shrink-0"
-        >
-          <ArrowRight className="h-3.5 w-3.5" />
-          مرحله قبل
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateToView('story')}
-          className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
-            activeView === 'story'
-              ? 'bg-[#174C3C] text-white'
-              : 'border border-[#E5D8C7] bg-white text-[#49382F]'
-          }`}
-        >
-          قالب‌های آماده
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateToView('image-settings')}
-          className={`h-8 rounded-md px-3 text-xs font-semibold whitespace-nowrap shrink-0 ${
-            activeView === 'image-settings'
-              ? 'bg-[#174C3C] text-white'
-              : 'border border-[#E5D8C7] bg-white text-[#49382F]'
-          }`}
-        >
-          تنظیمات تصویر
-        </button>
-        <button
-          type="button"
-          onClick={() => openStoryPlayer(1)}
-          className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
-        >
-          پخش استوری
-        </button>
-        <button
-          type="button"
-          onClick={openSuggestionsDrawer}
-          className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
-        >
-          پیشنهاد محتوا
-        </button>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="h-8 rounded-md border border-[#E5D8C7] bg-white px-3 text-xs font-semibold text-[#49382F] whitespace-nowrap shrink-0"
-        >
-          بازنشانی
-        </button>
-      </div>
 
       {/* MAIN STUDIO WORKSPACE */}
       {activeView === 'image-settings' ? (
@@ -909,9 +983,9 @@ export default function App() {
           onClearSlideImage={handleClearSlideImage}
           onSyncSlideImageToAll={handleSyncSlideImageToAll}
           onReExtractColor={() => void runColorExtraction(product.imageUrl, true)}
-          onBackToStory={handleGoBackStep}
           onDownloadSlide={handleDownloadSingle}
           downloadingTarget={downloadingTarget}
+          onNotify={showToast}
         />
       ) : (
         <main
@@ -929,8 +1003,6 @@ export default function App() {
               onDeleteCategory={handleDeleteCategory}
               onImageFileSelected={handleImageFileSelected}
               onOpenImageSettings={() => navigateToView('image-settings')}
-              canGoBack={canGoBack}
-              onGoBack={handleGoBackStep}
             />
           </section>
 

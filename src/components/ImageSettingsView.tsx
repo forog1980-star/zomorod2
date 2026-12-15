@@ -1,9 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
-  ArrowRight,
   Check,
   Download,
+  Frame,
   Palette,
   Plus,
   RefreshCw,
@@ -21,10 +21,13 @@ import {
   GlowPosition,
   GradientType,
   LightDirection,
+  PhotoBorderStyle,
+  PhotoShape,
   SlideGradientConfig,
   SlideImageTransform,
   StickerKind,
   StickerSlideScope,
+  StoryFrameStyle,
   StoryProduct,
 } from '../types/story';
 import {
@@ -140,9 +143,9 @@ interface ImageSettingsViewProps {
   onClearSlideImage: (slideNum: 1 | 2 | 3) => void;
   onSyncSlideImageToAll: (slideNum: 1 | 2 | 3) => void;
   onReExtractColor: () => void;
-  onBackToStory: () => void;
   onDownloadSlide: (slideNum: 1 | 2 | 3) => void;
   downloadingTarget: null | 'all' | 1 | 2 | 3;
+  onNotify?: (message: string) => void;
 }
 
 const STUDIO_LIGHT_SWATCHES = [
@@ -167,6 +170,30 @@ const GLOW_POSITIONS: Array<{ id: GlowPosition; label: string }> = [
   { id: 'bottom', label: 'پایین' },
 ];
 
+const STORY_FRAME_OPTIONS: Array<{ id: StoryFrameStyle; label: string }> = [
+  { id: 'single', label: 'قاب ساده' },
+  { id: 'double', label: 'قاب دوتایی' },
+  { id: 'bold', label: 'قاب ضخیم' },
+  { id: 'dashed', label: 'خط‌چین' },
+  { id: 'none', label: 'بدون قاب' },
+];
+
+const PHOTO_SHAPE_OPTIONS: Array<{ id: PhotoShape; label: string }> = [
+  { id: 'auto', label: 'کامل' },
+  { id: 'square', label: 'مربع ۱:۱' },
+  { id: 'rectangle', label: 'مستطیل ۴:۳' },
+  { id: 'portrait', label: 'عمودی ۳:۴' },
+  { id: 'arch', label: 'طاقی' },
+  { id: 'circle', label: 'دایره' },
+];
+
+const PHOTO_BORDER_OPTIONS: Array<{ id: PhotoBorderStyle; label: string }> = [
+  { id: 'thin', label: 'حاشیه نازک' },
+  { id: 'double', label: 'سفید دوقاب' },
+  { id: 'thick', label: 'کادر ضخیم' },
+  { id: 'none', label: 'بدون کادر' },
+];
+
 export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   product,
   onChange,
@@ -177,9 +204,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   onClearSlideImage,
   onSyncSlideImageToAll,
   onReExtractColor,
-  onBackToStory,
   onDownloadSlide,
   downloadingTarget,
+  onNotify,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadTargetRef = useRef<'all' | 1 | 2 | 3>('all');
@@ -189,6 +216,21 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   const [previewMode, setPreviewMode] = useState<1 | 2 | 3 | 'all'>(1);
   const [selectedStickerKind, setSelectedStickerKind] =
     useState<StickerKind>('emerald-stone');
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const [lightingApplied, setLightingApplied] = useState(false);
+  const [frameApplied, setFrameApplied] = useState(false);
+  const [gradientApplied, setGradientApplied] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => {
+      setIsMobileView(window.innerWidth < 768);
+    };
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const updateField = <K extends keyof StoryProduct>(
     field: K,
@@ -211,6 +253,25 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
         },
       },
     }));
+  };
+
+  const applyFrameToAllSlides = () => {
+    const src = resolveSlideTransform(product.slideTransforms?.[framingSlide]);
+    const shapePatch: Partial<SlideImageTransform> = {
+      photoShape: src.photoShape ?? 'auto',
+      photoBorder: src.photoBorder ?? 'thin',
+    };
+    onChange((prev) => ({
+      ...prev,
+      slideTransforms: {
+        1: { ...resolveSlideTransform(prev.slideTransforms?.[1]), ...shapePatch },
+        2: { ...resolveSlideTransform(prev.slideTransforms?.[2]), ...shapePatch },
+        3: { ...resolveSlideTransform(prev.slideTransforms?.[3]), ...shapePatch },
+      },
+    }));
+    setFrameApplied(true);
+    window.setTimeout(() => setFrameApplied(false), 2200);
+    onNotify?.('شکل کادر و حاشیه تصویر روی هر ۳ اسلاید اعمال شد');
   };
 
   const applyLightingToAllSlides = () => {
@@ -237,6 +298,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
         3: { ...resolveSlideTransform(prev.slideTransforms?.[3]), ...lightingPatch },
       },
     }));
+    setLightingApplied(true);
+    window.setTimeout(() => setLightingApplied(false), 2200);
+    onNotify?.('نورپردازی و سایه عکس روی هر ۳ اسلاید اعمال شد');
   };
 
   const resetSlideTransform = (slideNum: 1 | 2 | 3) => {
@@ -417,6 +481,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
         3: { ...snapshot },
       },
     }));
+    setGradientApplied(true);
+    window.setTimeout(() => setGradientApplied(false), 2200);
+    onNotify?.('گرادینت و نور پس‌زمینه روی هر ۳ اسلاید اعمال شد');
   };
 
   const resetSlideGradientToAuto = (slideNum: 1 | 2 | 3) => {
@@ -458,27 +525,23 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
     });
   };
 
+  const activeStoryFrameStyle: StoryFrameStyle = product.storyFrameStyle ?? 'single';
+  const activePhotoShape: PhotoShape = currentTransform.photoShape ?? 'auto';
+  const activePhotoBorder: PhotoBorderStyle = currentTransform.photoBorder ?? 'thin';
+
   return (
-    <div className="flex flex-1 flex-col-reverse md:flex-row md:items-start">
-      {/* Right Column (RTL): Naturally Scrollable Image, Brand, Stickers & Color Controls */}
-      <section className="w-full shrink-0 border-t border-[#E2DCD3] bg-[#EDE7DF] px-5 py-5 md:w-[390px] md:border-t-0 md:border-l lg:w-[440px] xl:w-[480px]">
-        <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#E2DCD3] pb-4">
-          <div>
-            <h1 className="text-sm font-extrabold text-[#49382F]">
-              تنظیمات تصویر، برند و عناصر بصری
-            </h1>
-            <p className="mt-0.5 text-[11px] text-[#73685E]">
-              بارگذاری عکس، کادر مستقل هر اسلاید، امضای برند، استیکرها و رنگ‌بندی
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onBackToStory}
-            className="flex h-8 items-center gap-1 rounded-lg border border-[#B8794B] bg-white px-3 text-[11px] font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            بازگشت مرحله قبل
-          </button>
+    <div className="flex h-[calc(100dvh-4rem)] flex-col-reverse overflow-hidden md:flex-row">
+      {/* Controls Pane: Bottom scrollable on mobile (under pinned live preview), Right scrollable column on desktop */}
+      <section className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-[#E8DED2] bg-[#EDE2D2] px-4 py-4 md:h-full md:w-[390px] md:flex-none md:border-t-0 md:border-l md:px-5 md:py-5 lg:w-[440px] xl:w-[480px]">
+        <div className="mb-4 border-b border-[#E8DED2] pb-3.5">
+          <h1 className="text-sm font-extrabold text-[#49382F]">
+            تنظیمات تصویر، قاب، نور و برند
+          </h1>
+          <p className="mt-0.5 text-[11px] text-[#897B6D]">
+            {isMobileView
+              ? 'پیش‌نمایش بالا ثابت می‌ماند؛ تغییرات زیر را همزمان ببینید'
+              : 'بارگذاری عکس، شکل قاب، حذف یا تغییر کادر، نورپردازی و رنگ‌بندی'}
+          </p>
         </div>
 
         <div className="space-y-7 pb-6">
@@ -743,6 +806,118 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Outer Story Frame & Photo Shape / Border Controls */}
+            <div className="mt-3 space-y-3.5 rounded-xl border border-[#E5D8C7] bg-white p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Frame className="h-4 w-4 text-[#174C3C]" />
+                  <span className="text-xs font-bold text-[#49382F]">
+                    قاب دور استوری و شکل کادر تصویر
+                  </span>
+                </div>
+                <span className="text-[10.5px] font-medium text-[#897B6D]">
+                  اسلاید {toPersianDigits(framingSlide)}
+                </span>
+              </div>
+
+              {/* Outer Story Border (including Remove Frame) */}
+              <div>
+                <span className="mb-1.5 block text-[11px] font-semibold text-[#49382F]">
+                  کادر و قاب دور کل استوری (حذف یا تغییر قاب):
+                </span>
+                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                  {STORY_FRAME_OPTIONS.map((opt) => {
+                    const active = activeStoryFrameStyle === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateField('storyFrameStyle', opt.id)}
+                        className={`h-8 rounded-lg border px-1.5 text-[10.5px] font-semibold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'border-[#174C3C] bg-[#174C3C] text-white'
+                            : 'border-[#E5D8C7] bg-[#FBF8F3] text-[#49382F] hover:border-[#B8794B]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Photo Shape (Auto / Square / Rectangle / Portrait / Arch / Circle) */}
+              <div className="border-t border-[#E8DED2] pt-3">
+                <span className="mb-1.5 block text-[11px] font-semibold text-[#49382F]">
+                  شکل و هندسه عکس در اسلاید {toPersianDigits(framingSlide)}:
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {PHOTO_SHAPE_OPTIONS.map((opt) => {
+                    const active = activePhotoShape === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          updateSlideTransform(framingSlide, { photoShape: opt.id })
+                        }
+                        className={`h-8 rounded-lg border px-2 text-[10.5px] font-semibold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'border-[#174C3C] bg-[#DCE8DF] text-[#174C3C] ring-1 ring-[#174C3C]/35'
+                            : 'border-[#E5D8C7] bg-[#FBF8F3] text-[#49382F] hover:border-[#B8794B]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Photo Inner Border */}
+              <div className="border-t border-[#E8DED2] pt-3">
+                <span className="mb-1.5 block text-[11px] font-semibold text-[#49382F]">
+                  حاشیه دور خود عکس:
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {PHOTO_BORDER_OPTIONS.map((opt) => {
+                    const active = activePhotoBorder === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          updateSlideTransform(framingSlide, { photoBorder: opt.id })
+                        }
+                        className={`h-8 rounded-lg border px-1.5 text-[10.5px] font-semibold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'border-[#174C3C] bg-[#174C3C] text-white'
+                            : 'border-[#E5D8C7] bg-[#FBF8F3] text-[#49382F] hover:border-[#B8794B]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={applyFrameToAllSlides}
+                className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  frameApplied
+                    ? 'border-[#174C3C] bg-[#DCE8DF] text-[#174C3C]'
+                    : 'border-[#E5D8C7] bg-[#FBF8F3] text-[#49382F] hover:border-[#174C3C] hover:text-[#174C3C]'
+                }`}
+              >
+                {frameApplied && <Check className="h-3.5 w-3.5" />}
+                {frameApplied
+                  ? 'شکل کادر و حاشیه روی هر ۳ اسلاید اعمال شد'
+                  : 'اعمال شکل و حاشیه عکس روی هر ۳ اسلاید'}
+              </button>
             </div>
 
             {/* Photo Lighting, Color Grading & Shadow Studio */}
@@ -1076,9 +1251,16 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={applyLightingToAllSlides}
-                  className="h-8 w-full rounded-lg border border-[#DDD4C8] bg-white text-[11px] font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:text-[#174C3C] whitespace-nowrap"
+                  className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    lightingApplied
+                      ? 'border-[#174C3C] bg-[#DCE8DF] text-[#174C3C]'
+                      : 'border-[#DDD4C8] bg-white text-[#49382F] hover:border-[#174C3C] hover:text-[#174C3C]'
+                  }`}
                 >
-                  اعمال این نورپردازی و سایه روی هر ۳ اسلاید
+                  {lightingApplied && <Check className="h-3.5 w-3.5" />}
+                  {lightingApplied
+                    ? 'نورپردازی و سایه روی هر ۳ اسلاید اعمال شد'
+                    : 'اعمال این نورپردازی و سایه روی هر ۳ اسلاید'}
                 </button>
               </div>
             </div>
@@ -2040,52 +2222,42 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={applyCurrentGradientToAll}
-                  className="h-9 w-full rounded-lg border border-[#DDD4C8] bg-white text-xs font-semibold text-[#49382F] transition-colors hover:border-[#174C3C] hover:bg-[#F7F4EF] whitespace-nowrap"
+                  className={`flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                    gradientApplied
+                      ? 'border-[#174C3C] bg-[#DCE8DF] text-[#174C3C]'
+                      : 'border-[#E5D8C7] bg-white text-[#49382F] hover:border-[#174C3C] hover:bg-[#F5EBDD]'
+                  }`}
                 >
-                  اعمال این گرادینت و نور پس‌زمینه روی هر ۳ اسلاید
+                  {gradientApplied && <Check className="h-4 w-4" />}
+                  {gradientApplied
+                    ? 'گرادینت و نور پس‌زمینه روی هر ۳ اسلاید اعمال شد'
+                    : 'اعمال این گرادینت و نور پس‌زمینه روی هر ۳ اسلاید'}
                 </button>
               </div>
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-[#E2DCD3] pt-4">
-          <button
-            type="button"
-            onClick={onBackToStory}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8794B] bg-white px-3.5 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            بازگشت به مرحله قبل
-          </button>
-          <span className="text-[11px] font-medium text-[#73685E]">
-            تنظیمات خودکار ذخیره می‌شوند
+        <div className="border-t border-[#E8DED2] pt-3 text-center">
+          <span className="text-[11px] font-medium text-[#897B6D]">
+            تمامی تغییرات به‌صورت خودکار ذخیره می‌شوند
           </span>
         </div>
       </section>
 
-      {/* Left Column (RTL): Sticky Full-Frame Live Preview Stage */}
-      <section className="flex w-full flex-1 flex-col bg-[#F2EFEA] px-5 py-4 md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:overflow-hidden lg:px-8">
-        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#E2DCD3] pb-3">
-          <div className="min-w-0">
+      {/* Live Preview Stage: Fixed/Pinned at Top on Mobile, Left Column on Desktop */}
+      <section className="flex shrink-0 flex-col border-b border-[#E8DED2] bg-[#F5EBDD] px-3 py-2 md:h-full md:flex-1 md:border-b-0 md:px-5 md:py-4 lg:px-8">
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-2 md:mb-3 md:flex-wrap md:border-b md:border-[#E8DED2] md:pb-3">
+          <div className="hidden min-w-0 md:block">
             <h2 className="text-sm font-extrabold text-[#49382F] sm:text-base">
               پیش‌نمایش زنده تغییرات
             </h2>
-            <p className="mt-0.5 text-[11px] text-[#73685E]">
-              این پیش‌نمایش هنگام اسکرول تنظیمات ثابت می‌ماند تا همه تغییرات را لحظه‌ای ببینید
+            <p className="mt-0.5 text-[11px] text-[#897B6D]">
+              تصویر هنگام اسکرول تنظیمات ثابت می‌ماند تا همه تغییرات را لحظه‌ای ببینید
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onBackToStory}
-              className="flex h-9 items-center gap-1 rounded-lg border border-[#B8794B] bg-white px-3 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap shrink-0"
-            >
-              <ArrowRight className="h-3.5 w-3.5" />
-              مرحله قبل
-            </button>
-
-            <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#E1DAD0] p-1">
+          <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
+            <div className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#E5D8C7] p-0.5 md:flex-none md:p-1">
               {(
                 [
                   { id: 1, label: 'اسلاید ۱' },
@@ -2104,24 +2276,37 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       setGradientSlide(opt.id);
                     }
                   }}
-                  className={`h-8 rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`h-7 flex-1 rounded-md px-2 text-[11px] font-semibold transition-colors whitespace-nowrap md:h-8 md:flex-none md:px-2.5 md:text-xs ${
                     previewMode === opt.id
                       ? 'bg-white text-[#174C3C] shadow-xs'
-                      : 'text-[#73685E] hover:text-[#49382F]'
+                      : 'text-[#897B6D] hover:text-[#49382F]'
                   }`}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
+
+            {previewMode !== 'all' && (
+              <button
+                type="button"
+                onClick={() => onDownloadSlide(previewMode)}
+                disabled={downloadingTarget !== null}
+                aria-label={`دانلود اسلاید ${toPersianDigits(previewMode)}`}
+                className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#E5D8C7] bg-white px-2.5 text-[11px] font-semibold text-[#174C3C] transition-colors hover:border-[#174C3C] disabled:opacity-50 md:hidden whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" />
+                دانلود
+              </button>
+            )}
           </div>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
           {previewMode === 'all' ? (
-            <div className="grid w-full max-w-[960px] grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid w-full max-w-[960px] grid-cols-3 gap-2 md:gap-4">
               {([1, 2, 3] as const).map((num) => (
-                <div key={num} className="flex flex-col items-center gap-2">
+                <div key={num} className="flex flex-col items-center gap-1 md:gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -2129,11 +2314,11 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                       setFramingSlide(num);
                       setGradientSlide(num);
                     }}
-                    className="text-xs font-bold text-[#49382F] transition-colors hover:text-[#49382F] whitespace-nowrap"
+                    className="text-[10.5px] font-bold text-[#49382F] transition-colors hover:text-[#174C3C] md:text-xs whitespace-nowrap"
                   >
                     اسلاید {toPersianDigits(num)}
                   </button>
-                  <div className="w-full max-w-[min(260px,calc((100dvh-14.5rem)*9/16))] min-w-[130px] overflow-hidden rounded-[20px] shadow-sm ring-1 ring-black/10">
+                  <div className="w-full max-w-[min(92px,calc(24dvh*9/16))] overflow-hidden rounded-[12px] shadow-sm ring-1 ring-black/10 md:max-w-[min(260px,calc((100dvh-14.5rem)*9/16))] md:min-w-[130px] md:rounded-[20px]">
                     <ResponsiveSlideFrame
                       slideNumber={num}
                       product={product}
@@ -2145,8 +2330,8 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
               ))}
             </div>
           ) : (
-            <div className="flex w-full flex-col items-center justify-center gap-3">
-              <div className="w-full max-w-[min(330px,calc((100dvh-15rem)*9/16))] min-w-[170px] overflow-hidden rounded-[22px] shadow-md ring-1 ring-black/10">
+            <div className="flex w-full flex-col items-center justify-center gap-2 md:gap-3">
+              <div className="w-[min(144px,calc(27dvh*9/16))] overflow-hidden rounded-[14px] shadow-md ring-1 ring-black/10 md:w-full md:max-w-[min(330px,calc((100dvh-15rem)*9/16))] md:min-w-[170px] md:rounded-[22px]">
                 <ResponsiveSlideFrame
                   slideNumber={previewMode}
                   product={product}
@@ -2158,9 +2343,9 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 type="button"
                 onClick={() => onDownloadSlide(previewMode)}
                 disabled={downloadingTarget !== null}
-                className="flex h-9 items-center gap-2 rounded-lg border border-[#DDD4C8] bg-white px-4 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:bg-[#F7F4EF] disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="hidden h-9 items-center gap-2 rounded-lg border border-[#E5D8C7] bg-white px-4 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:bg-[#F5EBDD] disabled:opacity-50 md:flex whitespace-nowrap shrink-0"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5 text-[#174C3C]" />
                 {downloadingTarget === previewMode
                   ? 'در حال ذخیره...'
                   : `دانلود اسلاید ${toPersianDigits(previewMode)} (PNG)`}

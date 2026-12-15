@@ -19,6 +19,12 @@ export type LightDirection = 'top-right' | 'top-left' | 'top-center' | 'center' 
 
 export type GlowPosition = 'top-right' | 'top-left' | 'center' | 'bottom';
 
+export type StoryFrameStyle = 'single' | 'double' | 'bold' | 'dashed' | 'none';
+
+export type PhotoShape = 'auto' | 'square' | 'rectangle' | 'portrait' | 'arch' | 'circle';
+
+export type PhotoBorderStyle = 'thin' | 'thick' | 'double' | 'none';
+
 export interface SlideGradientConfig {
   enabled: boolean;
   type: GradientType;
@@ -76,6 +82,8 @@ export interface SlideImageTransform {
   shadowOpacity: number; // 0 to 80 (%)
   shadowColor: string;
   shadowOffsetY: number; // -18 to 32
+  photoShape?: PhotoShape;
+  photoBorder?: PhotoBorderStyle;
 }
 
 export type SlideTransformMap = Record<1 | 2 | 3, SlideImageTransform>;
@@ -113,6 +121,7 @@ export interface StoryProduct {
   showBrandSignature: boolean;
   showEmeraldGem: boolean;
   brandPosition: BrandPosition;
+  storyFrameStyle?: StoryFrameStyle;
   stickers: DecorativeStickerItem[];
   slideGradients: SlideGradientMap;
   colorMood: ColorMood;
@@ -170,6 +179,7 @@ export interface CategoryPreset {
     | 'showBrandSignature'
     | 'showEmeraldGem'
     | 'brandPosition'
+    | 'storyFrameStyle'
     | 'stickers'
     | 'slideGradients'
   >;

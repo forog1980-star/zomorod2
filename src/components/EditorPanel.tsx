@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import {
-  ArrowRight,
   ImagePlus,
   Link2,
   Plus,
@@ -36,8 +35,6 @@ interface EditorPanelProps {
   onDeleteCategory: (id: string) => void;
   onImageFileSelected: (file: File, targetSlide?: 'all' | 1 | 2 | 3) => void;
   onOpenImageSettings: () => void;
-  canGoBack?: boolean;
-  onGoBack?: () => void;
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
@@ -50,8 +47,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onDeleteCategory,
   onImageFileSelected,
   onOpenImageSettings,
-  canGoBack = false,
-  onGoBack,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadTargetRef = useRef<'all' | 1 | 2 | 3>('all');
@@ -655,42 +650,30 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         )}
       </div>
 
-      {/* Bottom Step Navigation */}
-      <div className="flex items-center justify-between border-t border-[#E2DCD3] bg-[#E6DFD5] px-5 py-3">
-        <button
-          type="button"
-          onClick={() => {
-            if (activeTab === 'intro' && onGoBack && canGoBack) {
-              onGoBack();
-            } else {
-              onTabChange(
-                activeTab === 'link' ? 'price' : activeTab === 'price' ? 'intro' : 'intro'
-              );
-            }
-          }}
-          disabled={activeTab === 'intro' && !canGoBack}
-          className="flex h-9 items-center gap-1 rounded-lg border border-[#DDD4C8] bg-white px-3 text-xs font-semibold text-[#49382F] transition-colors hover:border-[#B8794B] hover:text-[#174C3C] disabled:opacity-40 whitespace-nowrap"
-        >
-          <ArrowRight className="h-3.5 w-3.5" />
-          مرحله قبل
-        </button>
-
-        <span className="tabular-fa text-[11px] font-semibold text-[#73685E]">
+      {/* Bottom Step Progress & Forward Action */}
+      <div className="flex items-center justify-between border-t border-[#E8DED2] bg-[#EDE2D2] px-5 py-3">
+        <span className="tabular-fa text-[11px] font-semibold text-[#897B6D]">
           مرحله {activeTab === 'intro' ? '۱' : activeTab === 'price' ? '۲' : '۳'} از ۳
         </span>
 
-        <button
-          type="button"
-          onClick={() =>
-            onTabChange(
-              activeTab === 'intro' ? 'price' : activeTab === 'price' ? 'link' : 'link'
-            )
-          }
-          disabled={activeTab === 'link'}
-          className="h-9 rounded-lg bg-[#174C3C] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] disabled:opacity-40 whitespace-nowrap"
-        >
-          مرحله بعد
-        </button>
+        {activeTab === 'link' ? (
+          <button
+            type="button"
+            onClick={onOpenImageSettings}
+            className="flex h-9 items-center gap-1.5 rounded-lg bg-[#174C3C] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] whitespace-nowrap"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            تنظیمات تصویر و قاب
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onTabChange(activeTab === 'intro' ? 'price' : 'link')}
+            className="h-9 rounded-lg bg-[#174C3C] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#113B2E] whitespace-nowrap"
+          >
+            مرحله بعد
+          </button>
+        )}
       </div>
     </div>
   );

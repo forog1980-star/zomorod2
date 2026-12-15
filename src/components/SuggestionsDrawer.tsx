@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import {
-  ArrowRight,
   ArrowUpLeft,
   BookmarkPlus,
   Layers,
@@ -181,24 +180,14 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
               انواع نان، کیک، شیرینی و نوشیدنی‌های دلخواه خود را اضافه کنید و هر زمان با یک کلیک اجرا کنید
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-9 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
-            >
-              <ArrowRight className="h-3.5 w-3.5" />
-              مرحله قبل
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-              aria-label="بستن"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+            aria-label="بستن"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         {/* Action Bar + Category Filter */}
@@ -531,16 +520,8 @@ export const SuggestionsDrawer: React.FC<SuggestionsDrawerProps> = ({
           </div>
         </div>
 
-        {/* Footer Back Step */}
-        <div className="flex items-center justify-between border-t border-[#E8DED2] bg-[#EDE2D2] px-6 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#B8794B] bg-white px-3.5 text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#B8794B] hover:text-white whitespace-nowrap"
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            بازگشت به مرحله قبل
-          </button>
+        {/* Footer Summary */}
+        <div className="flex items-center justify-end border-t border-[#E8DED2] bg-[#EDE2D2] px-6 py-3">
           <span className="tabular-fa text-[11px] font-medium text-[#897B6D]">
             {toPersianDigits(filtered.length)} محصول نمایش داده شده
           </span>

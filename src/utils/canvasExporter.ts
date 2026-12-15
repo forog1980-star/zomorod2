@@ -5,7 +5,10 @@ import {
   GlowPosition,
   LayerVisibilityConfig,
   LightDirection,
+  PhotoBorderStyle,
+  PhotoShape,
   SlideImageTransform,
+  StoryFrameStyle,
   StoryProduct,
 } from '../types/story';
 import { getSlideImageUrl, resolveSlideTransform } from '../data/presets';
@@ -84,6 +87,112 @@ function drawRoundedRect(
   ctx.arcTo(x, y + h, x, y, radius);
   ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
+}
+
+function drawArchRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  bottomRadius: number
+) {
+  const topR = Math.min(w / 2, h * 0.55);
+  const botR = Math.min(bottomRadius, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x, y + topR);
+  ctx.arcTo(x, y, x + topR, y, topR);
+  ctx.lineTo(x + w - topR, y);
+  ctx.arcTo(x + w, y, x + w, y + topR, topR);
+  ctx.lineTo(x + w, y + h - botR);
+  ctx.arcTo(x + w, y + h, x + w - botR, y + h, botR);
+  ctx.lineTo(x + botR, y + h);
+  ctx.arcTo(x, y + h, x, y + h - botR, botR);
+  ctx.closePath();
+}
+
+interface FittedPhotoBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  radius: number;
+  isArch: boolean;
+}
+
+function fitPhotoBox(
+  slotX: number,
+  slotY: number,
+  slotW: number,
+  slotH: number,
+  shape: PhotoShape,
+  baseRadius: number
+): FittedPhotoBox {
+  if (shape === 'auto') {
+    return { x: slotX, y: slotY, w: slotW, h: slotH, radius: baseRadius, isArch: false };
+  }
+
+  const ratioMap: Record<Exclude<PhotoShape, 'auto'>, number> = {
+    square: 1,
+    rectangle: 4 / 3,
+    portrait: 3 / 4,
+    arch: 4 / 5,
+    circle: 1,
+  };
+  const targetRatio = ratioMap[shape];
+  const shrink = shape === 'circle' || shape === 'portrait' ? 0.92 : 1;
+
+  let w = slotW * shrink;
+  let h = w / targetRatio;
+  if (h > slotH) {
+    h = slotH;
+    w = h * targetRatio;
+  }
+
+  return {
+    x: slotX + (slotW - w) / 2,
+    y: slotY + (slotH - h) / 2,
+    w,
+    h,
+    radius: shape === 'circle' ? Math.min(w, h) / 2 : baseRadius,
+    isArch: shape === 'arch',
+  };
+}
+
+function tracePhotoBoxPath(ctx: CanvasRenderingContext2D, box: FittedPhotoBox) {
+  if (box.isArch) {
+    drawArchRect(ctx, box.x, box.y, box.w, box.h, 38);
+  } else {
+    drawRoundedRect(ctx, box.x, box.y, box.w, box.h, box.radius);
+  }
+}
+
+function strokePhotoBoxBorder(
+  ctx: CanvasRenderingContext2D,
+  box: FittedPhotoBox,
+  borderStyle: PhotoBorderStyle,
+  themeBorder: string
+) {
+  if (borderStyle === 'none') return;
+  ctx.save();
+  tracePhotoBoxPath(ctx, box);
+  if (borderStyle === 'double') {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.strokeStyle = themeBorder;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (borderStyle === 'thick') {
+    ctx.strokeStyle = themeBorder;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = themeBorder;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawPolygon(
@@ -293,9 +402,11 @@ function drawCoverImage(
   w: number,
   h: number,
   radius: number,
-  rawT: SlideImageTransform
+  rawT: SlideImageTransform,
+  isArch = false
 ) {
   const t = resolveSlideTransform(rawT);
+  const box: FittedPhotoBox = { x, y, w, h, radius, isArch };
 
   // Drop shadow behind rounded photo card (drawn before clipping)
   if (t.shadowBlur > 0 && t.shadowOpacity > 0 && radius >= 0 && w < STORY_WIDTH) {
@@ -305,13 +416,13 @@ function drawCoverImage(
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = t.shadowOffsetY * 2.8;
     ctx.fillStyle = '#000000';
-    drawRoundedRect(ctx, x, y, w, h, radius);
+    tracePhotoBoxPath(ctx, box);
     ctx.fill();
     ctx.restore();
   }
 
   ctx.save();
-  drawRoundedRect(ctx, x, y, w, h, radius);
+  tracePhotoBoxPath(ctx, box);
   ctx.clip();
 
   const imgRatio = img.width / img.height;
@@ -440,7 +551,8 @@ function drawWrappedText(
 function drawBackgroundAndFrame(
   ctx: CanvasRenderingContext2D,
   theme: ComputedSlideTheme,
-  visibility: LayerVisibilityConfig
+  visibility: LayerVisibilityConfig,
+  frameStyle: StoryFrameStyle = 'single'
 ) {
   if (visibility.background) {
     const midStop = Math.max(0.15, Math.min(0.85, theme.gradientMidpoint / 100));
@@ -518,12 +630,22 @@ function drawBackgroundAndFrame(
     ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
   }
 
-  if (visibility.frame) {
+  if (visibility.frame && frameStyle !== 'none') {
     ctx.save();
     ctx.strokeStyle = theme.frameBorder;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = frameStyle === 'bold' ? 8 : 4;
+    if (frameStyle === 'dashed') {
+      ctx.setLineDash([16, 12]);
+    }
     drawRoundedRect(ctx, 44, 44, STORY_WIDTH - 88, STORY_HEIGHT - 88, 38);
     ctx.stroke();
+
+    if (frameStyle === 'double') {
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(ctx, 58, 58, STORY_WIDTH - 116, STORY_HEIGHT - 116, 28);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }
@@ -575,7 +697,11 @@ export async function renderSlideToCanvas(
     return canvas;
   }
 
-  drawBackgroundAndFrame(ctx, theme, visibility);
+  const frameStyle: StoryFrameStyle = product.storyFrameStyle ?? 'single';
+  const photoShape: PhotoShape = t.photoShape ?? 'auto';
+  const photoBorder: PhotoBorderStyle = t.photoBorder ?? 'thin';
+
+  drawBackgroundAndFrame(ctx, theme, visibility, frameStyle);
 
   if (showBrandBlock && product.brandPosition === 'top') {
     drawBrandSignature(ctx, product, theme, 128);
@@ -587,20 +713,16 @@ export async function renderSlideToCanvas(
     const imgY = 128 + topBrandShift;
     const imgW = STORY_WIDTH - 192;
     const imgH = 1360 - topBrandShift - bottomBrandReserve;
+    const box = fitPhotoBox(imgX, imgY, imgW, imgH, photoShape, imgRadius);
 
     if (visibility.photo) {
       if (productImg) {
-        drawCoverImage(ctx, productImg, imgX, imgY, imgW, imgH, imgRadius, t);
-        ctx.save();
-        ctx.strokeStyle = theme.border;
-        ctx.lineWidth = 2;
-        drawRoundedRect(ctx, imgX, imgY, imgW, imgH, imgRadius);
-        ctx.stroke();
-        ctx.restore();
+        drawCoverImage(ctx, productImg, box.x, box.y, box.w, box.h, box.radius, t, box.isArch);
+        strokePhotoBoxBorder(ctx, box, photoBorder, theme.border);
       } else {
         ctx.save();
         ctx.fillStyle = theme.surface;
-        drawRoundedRect(ctx, imgX, imgY, imgW, imgH, imgRadius);
+        tracePhotoBoxPath(ctx, box);
         ctx.fill();
         ctx.restore();
       }
@@ -640,15 +762,11 @@ export async function renderSlideToCanvas(
     const imgW = STORY_WIDTH - 192;
     const imgH =
       (validSpecs.length > 0 ? 570 : 750) - Math.round((topBrandShift + bottomBrandReserve) * 0.5);
+    const box = fitPhotoBox(imgX, imgY, imgW, imgH, photoShape, imgRadius);
 
     if (visibility.photo && productImg) {
-      drawCoverImage(ctx, productImg, imgX, imgY, imgW, imgH, imgRadius, t);
-      ctx.save();
-      ctx.strokeStyle = theme.border;
-      ctx.lineWidth = 2;
-      drawRoundedRect(ctx, imgX, imgY, imgW, imgH, imgRadius);
-      ctx.stroke();
-      ctx.restore();
+      drawCoverImage(ctx, productImg, box.x, box.y, box.w, box.h, box.radius, t, box.isArch);
+      strokePhotoBoxBorder(ctx, box, photoBorder, theme.border);
     }
 
     const titleY = imgY + imgH + 64;
@@ -787,15 +905,11 @@ export async function renderSlideToCanvas(
     const imgW = STORY_WIDTH - 192;
     const imgH =
       (product.showQrCode ? 640 : 810) - Math.round((topBrandShift + bottomBrandReserve) * 0.5);
+    const box = fitPhotoBox(imgX, imgY, imgW, imgH, photoShape, imgRadius);
 
     if (visibility.photo && productImg) {
-      drawCoverImage(ctx, productImg, imgX, imgY, imgW, imgH, imgRadius, t);
-      ctx.save();
-      ctx.strokeStyle = theme.border;
-      ctx.lineWidth = 2;
-      drawRoundedRect(ctx, imgX, imgY, imgW, imgH, imgRadius);
-      ctx.stroke();
-      ctx.restore();
+      drawCoverImage(ctx, productImg, box.x, box.y, box.w, box.h, box.radius, t, box.isArch);
+      strokePhotoBoxBorder(ctx, box, photoBorder, theme.border);
     }
 
     const ctaY = imgY + imgH + 76;
