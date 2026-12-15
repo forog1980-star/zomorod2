@@ -435,9 +435,9 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                       isBold
                         ? 'font-display-fa text-[22px] sm:text-[25px]'
                         : 'text-[17px] font-extrabold sm:text-[19px]'
-                    }`}
+                    } ${product.name.trim() ? '' : 'opacity-45'}`}
                   >
-                    {product.name || 'نام محصول شما'}
+                    {product.name.trim() || 'نام محصول'}
                   </h3>
                 </div>
               )}
@@ -478,8 +478,12 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
 
               {visibility.text && (
                 <div className="w-full text-center">
-                  <h3 className="line-clamp-2 text-[13px] font-extrabold leading-snug text-balance sm:text-[14.5px]">
-                    {product.name || 'نام محصول شما'}
+                  <h3
+                    className={`line-clamp-2 text-[13px] font-extrabold leading-snug text-balance sm:text-[14.5px] ${
+                      product.name.trim() ? '' : 'opacity-45'
+                    }`}
+                  >
+                    {product.name.trim() || 'نام محصول'}
                   </h3>
                   {product.unitLabel && (
                     <p
@@ -523,13 +527,15 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                       isBold
                         ? 'font-display-fa text-[34px] sm:text-[40px]'
                         : 'text-[29px] font-black sm:text-[34px]'
-                    }`}
+                    } ${product.price.trim() ? '' : 'opacity-40'}`}
                   >
-                    {formatToman(product.price)}
+                    {product.price.trim() ? formatToman(product.price) : '—'}
                   </div>
 
                   <span
-                    className="mt-1 text-[10.5px] font-bold sm:text-[11.5px]"
+                    className={`mt-1 text-[10.5px] font-bold sm:text-[11.5px] ${
+                      product.price.trim() ? '' : 'opacity-45'
+                    }`}
                     style={{ color: theme.accent }}
                   >
                     تومان
@@ -609,9 +615,9 @@ export const StorySlideCard: React.FC<StorySlideCardProps> = ({
                       isBold
                         ? 'font-display-fa text-[20px] sm:text-[23px]'
                         : 'text-[16px] font-extrabold sm:text-[17.5px]'
-                    }`}
+                    } ${product.ctaHeadline.trim() ? '' : 'opacity-45'}`}
                   >
-                    {product.ctaHeadline || 'همین حالا گرم و تازه سفارش دهید'}
+                    {product.ctaHeadline.trim() || 'تیتر دعوت به سفارش'}
                   </h3>
                   {product.ctaSubtext.trim() && (
                     <p

@@ -7,16 +7,17 @@ import {
   Layers,
   Menu,
   Play,
+  RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import {
-  BAKERY_SUGGESTIONS,
-  CATEGORY_PRESETS,
   DEFAULT_CATEGORIES,
   DEFAULT_SLIDE_TRANSFORM,
+  createBlankStoryProduct,
   createDefaultSlideTransforms,
+  getSlideImageUrl,
   resolvePresetImageUrl,
   resolveSlideTransform,
 } from './data/presets';
@@ -45,7 +46,8 @@ import { EditableLayersDrawer } from './components/EditableLayersDrawer';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { toPersianDigits } from './utils/persian';
-import { createDefaultStickers } from './utils/stickerVectors';
+import { createDefaultStickers, isValidStickerKind } from './utils/stickerVectors';
+import { getZomorodLogo1AssetUrl } from './components/EmeraldGem';
 
 async function compressImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -87,23 +89,32 @@ async function compressImageFile(file: File): Promise<string> {
   });
 }
 
-const STORAGE_KEY = 'bakery_story_studio_v5';
+const STORAGE_KEY = 'bakery_story_studio_v6';
+const LEGACY_STORAGE_KEYS = [
+  'bakery_story_studio_v5',
+  'bakery_story_studio_v4',
+  'bakery_story_studio_v3',
+];
 const CATEGORIES_STORAGE_KEY = 'bakery_story_categories_v1';
-const SUGGESTIONS_STORAGE_KEY = 'bakery_story_suggestions_v1';
+const SUGGESTIONS_STORAGE_KEY = 'bakery_story_suggestions_v2';
+const LEGACY_SUGGESTIONS_KEY = 'bakery_story_suggestions_v1';
 
-const DEFAULT_SHOP_PREFS = {
-  shopName: 'کافه بیکری زمرد',
-  shopHandle: '@zomorodbakery',
-  deliveryNote: 'دوربین گوشی را بگیرید یا روی دکمه بالا بزنید',
-  showBrandSignature: true,
-  showEmeraldGem: true,
-  brandPosition: 'top' as const,
-  storyFrameStyle: 'single' as const,
-  stickers: createDefaultStickers(),
-  slideGradients: createDefaultSlideGradients(),
+const DEFAULT_EXTRACTED_PALETTE: ExtractedPalette = {
+  dominant: '#174C3C',
+  secondary: '#B8794B',
+  swatches: ['#174C3C', '#B8794B', '#49382F', '#D4B996', '#897B6D'],
 };
 
 const VALID_MOODS: ColorMood[] = ['contrast', 'soft', 'deep'];
+
+function purgeLegacyStorage() {
+  try {
+    LEGACY_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
+    localStorage.removeItem(LEGACY_SUGGESTIONS_KEY);
+  } catch {
+    // Ignore storage cleanup errors
+  }
+}
 
 function getInitialCategories(): CustomCategory[] {
   try {
@@ -122,23 +133,24 @@ function getInitialCategories(): CustomCategory[] {
 }
 
 function getInitialSuggestions(): BakerySuggestion[] {
+  purgeLegacyStorage();
   try {
     const raw = localStorage.getItem(SUGGESTIONS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as BakerySuggestion[];
       if (Array.isArray(parsed)) {
-        const customOnly = parsed.filter((s) => s.isCustom && s.title?.trim());
-        return [...customOnly, ...BAKERY_SUGGESTIONS];
+        return parsed.filter((s) => s.isCustom && s.title?.trim());
       }
     }
   } catch {
     // Ignore read errors
   }
-  return BAKERY_SUGGESTIONS;
+  return [];
 }
 
 function getInitialProduct(): StoryProduct {
-  const basePreset = CATEGORY_PRESETS[0].data;
+  purgeLegacyStorage();
+  const blank = createBlankStoryProduct();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -169,28 +181,30 @@ function getInitialProduct(): StoryProduct {
           ([1, 2, 3] as const).forEach((sNum) => {
             const val = parsed.slideImages?.[sNum];
             if (typeof val === 'string' && val.trim() && !val.startsWith('blob:')) {
-              cleanSlideImages[sNum] = resolvePresetImageUrl(val);
+              const resolved = resolvePresetImageUrl(val);
+              if (resolved) cleanSlideImages[sNum] = resolved;
             }
           });
         }
 
+        const cleanStickers = Array.isArray(parsed.stickers)
+          ? parsed.stickers.filter((s) => s && isValidStickerKind(s.kind))
+          : createDefaultStickers();
+
         return {
-          ...basePreset,
-          ...DEFAULT_SHOP_PREFS,
+          ...blank,
           ...parsed,
           colorMood: mood,
           slideTransforms: transforms,
           slideGradients: gradients,
           slideImages: cleanSlideImages,
-          stickers: Array.isArray(parsed.stickers)
-            ? parsed.stickers
-            : createDefaultStickers(),
+          stickers: cleanStickers,
           showSpecs: Boolean(parsed.showSpecs),
           showQrCode: Boolean(parsed.showQrCode),
           imageUrl:
             parsed.imageUrl && !parsed.imageUrl.startsWith('blob:')
               ? resolvePresetImageUrl(parsed.imageUrl)
-              : basePreset.imageUrl,
+              : '',
         };
       }
     }
@@ -198,12 +212,7 @@ function getInitialProduct(): StoryProduct {
     // Ignore storage read errors
   }
 
-  return {
-    ...basePreset,
-    ...DEFAULT_SHOP_PREFS,
-    stickers: createDefaultStickers(),
-    slideGradients: createDefaultSlideGradients(),
-  };
+  return blank;
 }
 
 export default function App() {
@@ -212,18 +221,9 @@ export default function App() {
   const [suggestions, setSuggestions] = useState<BakerySuggestion[]>(getInitialSuggestions);
   const [activeView, setActiveView] = useState<'story' | 'image-settings'>('story');
   const [activeTab, setActiveTab] = useState<EditorTab>('intro');
-  const [activePresetId, setActivePresetId] = useState<string>('preset-bread');
-  const [extractedPalette, setExtractedPalette] = useState<ExtractedPalette>({
-    dominant: product.selectedColorHex,
-    secondary: product.secondaryColorHex,
-    swatches: [
-      product.selectedColorHex,
-      product.secondaryColorHex,
-      '#6E4C2D',
-      '#B48A5A',
-      '#3E2A1A',
-    ],
-  });
+  const [extractedPalette, setExtractedPalette] = useState<ExtractedPalette>(
+    DEFAULT_EXTRACTED_PALETTE
+  );
   const [isExtractingColor, setIsExtractingColor] = useState(false);
   const [downloadingTarget, setDownloadingTarget] = useState<
     null | 'all' | 1 | 2 | 3
@@ -481,7 +481,7 @@ export default function App() {
         ...product,
         imageUrl:
           product.imageUrl.startsWith('data:') && product.imageUrl.length > 750_000
-            ? CATEGORY_PRESETS[0].data.imageUrl
+            ? ''
             : product.imageUrl,
         slideImages: safeSlideImages,
       };
@@ -582,29 +582,18 @@ export default function App() {
     [showToast]
   );
 
-  const handleApplyPreset = useCallback(
-    (presetId: string) => {
-      const found = CATEGORY_PRESETS.find((p) => p.id === presetId);
-      if (!found) return;
-      setActivePresetId(presetId);
-      setProduct((prev) => ({
-        ...found.data,
-        slideImages: {},
-        slideTransforms: createDefaultSlideTransforms(),
-        shopName: prev.shopName,
-        shopHandle: prev.shopHandle,
-        deliveryNote: prev.deliveryNote,
-        showBrandSignature: prev.showBrandSignature,
-        showEmeraldGem: prev.showEmeraldGem,
-        brandPosition: prev.brandPosition,
-        storyFrameStyle: prev.storyFrameStyle ?? 'single',
-        stickers: prev.stickers,
-        slideGradients: prev.slideGradients,
-      }));
-      showToast(`قالب «${found.shortLabel}» بارگذاری شد`);
-    },
-    [showToast]
-  );
+  const handleNewStory = useCallback(() => {
+    setProduct(createBlankStoryProduct());
+    setExtractedPalette(DEFAULT_EXTRACTED_PALETTE);
+    setActiveTab('intro');
+    setActiveView('story');
+    setSuggestionsOpen(false);
+    setLayersOpen(false);
+    setPlayerState((prev) => ({ ...prev, open: false }));
+    setSinglePreviewSlide(null);
+    setNavHistory([]);
+    showToast('صفحه به‌روزرسانی شد؛ نرم‌افزار آماده ساخت اسلاید جدید است');
+  }, [showToast]);
 
   const handleAddSuggestion = useCallback(
     (item: BakerySuggestion) => {
@@ -624,14 +613,8 @@ export default function App() {
 
   const handleApplySuggestion = useCallback(
     (item: BakerySuggestion) => {
-      if (item.presetId) {
-        handleApplyPreset(item.presetId);
-        navigateToView('story');
-        return;
-      }
       if (item.customProduct) {
         const cp = item.customProduct;
-        setActivePresetId('');
         setProduct((prev) => ({
           ...prev,
           category: item.category,
@@ -642,7 +625,9 @@ export default function App() {
           ctaHeadline: cp.ctaHeadline ?? prev.ctaHeadline,
           ctaSubtext: cp.ctaSubtext ?? prev.ctaSubtext,
           imageUrl: cp.imageUrl || prev.imageUrl,
-          slideImages: {},
+          slideImages: cp.imageUrl
+            ? { 1: cp.imageUrl, 2: cp.imageUrl, 3: cp.imageUrl }
+            : prev.slideImages,
           slideTransforms: createDefaultSlideTransforms(),
           autoColorMatch: true,
         }));
@@ -650,14 +635,13 @@ export default function App() {
         showToast(`محصول «${cp.name}» در استوری‌ساز بارگذاری شد`);
       }
     },
-    [handleApplyPreset, navigateToView, showToast]
+    [navigateToView, showToast]
   );
 
   const handleImageFileSelected = useCallback(
     (file: File, targetSlide: 'all' | 1 | 2 | 3 = 'all') => {
       void compressImageFile(file)
         .then((dataUrl) => {
-          setActivePresetId('');
           if (targetSlide === 'all') {
             setProduct((prev) => ({
               ...prev,
@@ -668,23 +652,34 @@ export default function App() {
                 3: dataUrl,
               },
               slideTransforms: createDefaultSlideTransforms(),
+              slideGradients: createDefaultSlideGradients(),
               autoColorMatch: true,
             }));
-            showToast('عکس جدید برای هر ۳ اسلاید بارگذاری شد و رنگ‌ها هماهنگ شدند');
+            showToast('عکس جدید برای هر ۳ اسلاید بارگذاری شد و پس‌زمینه هماهنگ شد');
           } else {
+            let syncedBackground = false;
             setProduct((prev) => {
-              const prev1 = prev.slideImages?.[1] || prev.imageUrl;
-              const prev2 = prev.slideImages?.[2] || prev.imageUrl;
-              const prev3 = prev.slideImages?.[3] || prev.imageUrl;
-              const nextSlideImages = {
-                1: targetSlide === 1 ? dataUrl : prev1,
-                2: targetSlide === 2 ? dataUrl : prev2,
-                3: targetSlide === 3 ? dataUrl : prev3,
-              };
+              const isFirstPhoto = !prev.imageUrl.trim();
+              const prev1 = getSlideImageUrl(prev, 1);
+              const prev2 = getSlideImageUrl(prev, 2);
+              const prev3 = getSlideImageUrl(prev, 3);
+              const nextSlideImages: Partial<Record<1 | 2 | 3, string>> = {};
+              if (targetSlide === 1) nextSlideImages[1] = dataUrl;
+              else if (prev1) nextSlideImages[1] = prev1;
+
+              if (targetSlide === 2) nextSlideImages[2] = dataUrl;
+              else if (prev2) nextSlideImages[2] = prev2;
+
+              if (targetSlide === 3) nextSlideImages[3] = dataUrl;
+              else if (prev3) nextSlideImages[3] = prev3;
+
+              const shouldSyncPalette = isFirstPhoto || targetSlide === 1;
+              syncedBackground = shouldSyncPalette;
+
               const curT = resolveSlideTransform(prev.slideTransforms?.[targetSlide]);
               return {
                 ...prev,
-                imageUrl: targetSlide === 1 ? dataUrl : prev.imageUrl,
+                imageUrl: shouldSyncPalette ? dataUrl : prev.imageUrl,
                 slideImages: nextSlideImages,
                 slideTransforms: {
                   ...prev.slideTransforms,
@@ -695,11 +690,16 @@ export default function App() {
                     offsetY: 0,
                   },
                 },
-                autoColorMatch: targetSlide === 1 ? true : prev.autoColorMatch,
+                slideGradients: isFirstPhoto
+                  ? createDefaultSlideGradients()
+                  : prev.slideGradients,
+                autoColorMatch: shouldSyncPalette ? true : prev.autoColorMatch,
               };
             });
             showToast(
-              `عکس اختصاصی اسلاید ${toPersianDigits(targetSlide)} با موفقیت بارگذاری شد`
+              syncedBackground
+                ? `عکس اسلاید ${toPersianDigits(targetSlide)} ثبت شد و رنگ پس‌زمینه خودکار همگام شد`
+                : `عکس اختصاصی اسلاید ${toPersianDigits(targetSlide)} با موفقیت بارگذاری شد`
             );
           }
         })
@@ -713,19 +713,19 @@ export default function App() {
   const handleClearSlideImage = useCallback(
     (slideNum: 1 | 2 | 3) => {
       setProduct((prev) => {
-        const slide1Img = prev.slideImages?.[1] || prev.imageUrl;
-        const nextImages = {
-          1: prev.slideImages?.[1] || prev.imageUrl,
-          2: prev.slideImages?.[2] || prev.imageUrl,
-          3: prev.slideImages?.[3] || prev.imageUrl,
-          [slideNum]: slide1Img,
+        const nextImages: Partial<Record<1 | 2 | 3, string>> = {
+          ...(prev.slideImages ?? {}),
         };
+        delete nextImages[slideNum];
+        const remaining =
+          nextImages[1] || nextImages[2] || nextImages[3] || '';
         return {
           ...prev,
+          imageUrl: remaining,
           slideImages: nextImages,
         };
       });
-      showToast(`عکس اسلاید ${toPersianDigits(slideNum)} با اسلاید ۱ یکسان شد`);
+      showToast(`تصویر اسلاید ${toPersianDigits(slideNum)} حذف شد`);
     },
     [showToast]
   );
@@ -733,7 +733,8 @@ export default function App() {
   const handleSyncSlideImageToAll = useCallback(
     (slideNum: 1 | 2 | 3) => {
       setProduct((prev) => {
-        const chosen = prev.slideImages?.[slideNum] || prev.imageUrl;
+        const chosen = getSlideImageUrl(prev, slideNum);
+        if (!chosen) return prev;
         return {
           ...prev,
           imageUrl: chosen,
@@ -778,21 +779,6 @@ export default function App() {
     }
   };
 
-  const handleReset = () => {
-    const first = CATEGORY_PRESETS[0];
-    setActivePresetId(first.id);
-    setProduct({
-      ...first.data,
-      slideImages: {},
-      slideTransforms: createDefaultSlideTransforms(),
-      ...DEFAULT_SHOP_PREFS,
-      stickers: createDefaultStickers(),
-      slideGradients: createDefaultSlideGradients(),
-    });
-    setActiveTab('intro');
-    showToast('تنظیمات به حالت پیش‌فرض بازنشانی شد');
-  };
-
   const slideMeta: Array<{
     num: 1 | 2 | 3;
     title: string;
@@ -812,9 +798,16 @@ export default function App() {
           <button
             type="button"
             onClick={() => navigateToView('story')}
-            className="truncate text-sm font-extrabold tracking-tight text-white transition-opacity hover:opacity-90 sm:text-base whitespace-nowrap"
+            className="flex min-w-0 items-center gap-2 text-right transition-opacity hover:opacity-90"
           >
-            کافه بیکری زمرد
+            <img
+              src={getZomorodLogo1AssetUrl()}
+              alt="لوگوی کافه بیکری زمرد"
+              className="h-9 w-9 shrink-0 rounded-lg border border-[#E0B660]/75 object-cover shadow-xs"
+            />
+            <span className="truncate text-sm font-extrabold tracking-tight text-white sm:text-base whitespace-nowrap">
+              کافه بیکری زمرد
+            </span>
           </button>
 
           <button
@@ -873,7 +866,7 @@ export default function App() {
                   }`}
                 >
                   <Sparkles className="h-4 w-4 shrink-0 text-[#174C3C]" />
-                  <span>قالب‌های آماده (صفحه اصلی)</span>
+                  <span>صفحه اصلی استوری‌ساز</span>
                 </button>
 
                 <button
@@ -939,12 +932,12 @@ export default function App() {
                   role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
-                    handleReset();
+                    handleNewStory();
                   }}
                   className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-right text-xs font-semibold text-[#7E4D29] transition-colors hover:bg-[#F5EBDD]"
                 >
                   <RotateCcw className="h-4 w-4 shrink-0 text-[#B8794B]" />
-                  <span>بازنشانی تنظیمات</span>
+                  <span>اسلاید جدید (به‌روزرسانی و صفر کردن)</span>
                 </button>
               </div>
             )}
@@ -1003,6 +996,7 @@ export default function App() {
               onDeleteCategory={handleDeleteCategory}
               onImageFileSelected={handleImageFileSelected}
               onOpenImageSettings={() => navigateToView('image-settings')}
+              onNewStory={handleNewStory}
             />
           </section>
 
@@ -1016,29 +1010,18 @@ export default function App() {
                   استوری سه‌اسلایده محصول
                 </h1>
                 <p className="mt-0.5 text-[11px] text-[#897B6D]">
-                  پیش‌نمایش فول‌فریم اسلایدها · برای ویرایش عکس، نورپردازی، برند و استیکرها به تب «تنظیمات تصویر» بروید
+                  با بارگذاری اولین عکس، پس‌زمینه اسلایدها خودکار با رنگ تصویر هماهنگ می‌شود · پس از آن می‌توانید هر تغییری اعمال کنید
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {CATEGORY_PRESETS.map((preset) => {
-                  const isActive = activePresetId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleApplyPreset(preset.id)}
-                      className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                        isActive
-                          ? 'bg-[#DCE8DF] text-[#174C3C] ring-1 ring-[#174C3C]/35'
-                          : 'border border-[#E5D8C7] bg-white text-[#49382F] hover:border-[#B8794B] hover:bg-[#FBF6EE]'
-                      }`}
-                    >
-                      {preset.categoryTitle}
-                    </button>
-                  );
-                })}
-              </div>
+              <button
+                type="button"
+                onClick={handleNewStory}
+                className="flex h-8 shrink-0 items-center gap-1.5 self-start rounded-lg bg-[#B8794B] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#9F6439] sm:self-auto whitespace-nowrap"
+              >
+                <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                <span>شروع اسلاید جدید (رفرش)</span>
+              </button>
             </div>
 
             <div className="flex min-h-0 flex-1 items-center justify-center py-1">

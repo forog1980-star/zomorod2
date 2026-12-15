@@ -3,6 +3,7 @@ import {
   ImagePlus,
   Link2,
   Plus,
+  RefreshCw,
   SlidersHorizontal,
   Tag,
   Trash2,
@@ -35,6 +36,7 @@ interface EditorPanelProps {
   onDeleteCategory: (id: string) => void;
   onImageFileSelected: (file: File, targetSlide?: 'all' | 1 | 2 | 3) => void;
   onOpenImageSettings: () => void;
+  onNewStory: () => void;
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
@@ -47,6 +49,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onDeleteCategory,
   onImageFileSelected,
   onOpenImageSettings,
+  onNewStory,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadTargetRef = useRef<'all' | 1 | 2 | 3>('all');
@@ -124,9 +127,19 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 
   return (
     <div className="flex h-full flex-col border-l border-[#E2DCD3] bg-[#EDE7DF]">
-      {/* 3-Step Tab Navigation */}
-      <div className="border-b border-[#E2DCD3] px-4 pt-4 pb-3">
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#E1DAD0] p-1">
+      {/* First-Slot Refresh / New Slide Button + 3-Step Tab Navigation */}
+      <div className="border-b border-[#E2DCD3] px-3 pt-4 pb-3">
+        <div className="grid grid-cols-4 gap-1 rounded-lg bg-[#E1DAD0] p-1">
+          <button
+            type="button"
+            onClick={onNewStory}
+            title="به‌روزرسانی و صفر کردن نرم‌افزار برای ساخت اسلاید جدید"
+            className="flex h-9 items-center justify-center gap-1 rounded-md bg-[#B8794B] px-1.5 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-[#9F6439] whitespace-nowrap shrink-0"
+          >
+            <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">اسلاید جدید</span>
+          </button>
+
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -134,7 +147,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onTabChange(tab.id)}
-                className={`flex h-9 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`flex h-9 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white text-[#174C3C] shadow-xs'
                     : 'text-[#73685E] hover:text-[#49382F]'
@@ -285,7 +298,12 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               />
 
               <div className="space-y-2.5 rounded-xl border border-[#DDD4C8] bg-white p-3 shadow-2xs">
-                <div className="grid grid-cols-3 gap-2">
+                  <div className="mb-1 flex items-center justify-between">
+                    <span className="text-[10.5px] leading-relaxed text-[#73685E]">
+                      اولین عکسی که بارگذاری کنید، رنگ پس‌زمینه اسلایدها را خودکار با خود همگام می‌کند.
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
                   {([1, 2, 3] as const).map((sNum) => {
                     const imgSrc = getSlideImageUrl(product, sNum);
                     const hasCustom = Boolean(product.slideImages?.[sNum]);
@@ -309,14 +327,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                               className="h-full w-full object-cover transition-transform duration-150 group-hover:scale-105"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[#73685E]">
+                            <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#73685E]">
                               <Upload className="h-4 w-4" />
+                              <span className="text-[9.5px] font-medium">افزودن</span>
                             </div>
                           )}
-                          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-1 text-[10px] font-semibold text-white">
-                            <Upload className="h-2.5 w-2.5" />
-                            <span>تعویض</span>
-                          </div>
+                          {imgSrc && (
+                            <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-1 text-[10px] font-semibold text-white">
+                              <Upload className="h-2.5 w-2.5" />
+                              <span>تعویض</span>
+                            </div>
+                          )}
                         </div>
                         <span className="truncate px-1 py-1 text-[10.5px] font-bold text-[#49382F]">
                           اسلاید {toPersianDigits(sNum)}

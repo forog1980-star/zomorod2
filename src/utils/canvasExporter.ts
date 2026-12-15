@@ -20,9 +20,11 @@ import {
   toPersianDigits,
 } from './persian';
 import {
+  getStickerAssetUrl,
   getStickerStandaloneSvg,
   isStickerVisibleOnSlide,
 } from './stickerVectors';
+import { getZomorodGemAssetUrl } from '../components/EmeraldGem';
 
 const STORY_WIDTH = 1080;
 const STORY_HEIGHT = 1920;
@@ -51,7 +53,10 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function imageUrlToDataUrl(src: string): Promise<string | null> {
+export async function imageUrlToDataUrl(
+  src: string,
+  preserveAlpha = false
+): Promise<string | null> {
   if (!src) return null;
   if (src.startsWith('data:image/')) return src;
   const img = await loadImage(src);
@@ -65,7 +70,10 @@ export async function imageUrlToDataUrl(src: string): Promise<string | null> {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.88);
+    const usePng = preserveAlpha || /\.png($|\?)/i.test(src);
+    return usePng
+      ? canvas.toDataURL('image/png')
+      : canvas.toDataURL('image/jpeg', 0.88);
   } catch {
     return null;
   }
@@ -309,7 +317,8 @@ function drawBrandSignature(
   ctx: CanvasRenderingContext2D,
   product: StoryProduct,
   theme: ComputedSlideTheme,
-  centerY: number
+  centerY: number,
+  gemImg: HTMLImageElement | null
 ) {
   const showName = product.showBrandSignature;
   const showGem = product.showEmeraldGem;
@@ -320,8 +329,8 @@ function drawBrandSignature(
   ctx.font = '800 34px Vazirmatn, sans-serif';
   const label = product.shopName || 'کافه بیکری زمرد';
   const textWidth = showName ? ctx.measureText(label).width : 0;
-  const gemWidth = showGem ? 44 : 0;
-  const gap = showName && showGem ? 18 : 0;
+  const gemWidth = showGem ? 48 : 0;
+  const gap = showName && showGem ? 16 : 0;
   const totalWidth = textWidth + gemWidth + gap;
 
   const centerX = STORY_WIDTH / 2;
@@ -365,7 +374,22 @@ function drawBrandSignature(
   // In RTL, emerald gem sits on the right side of the lockup, brand text to its left
   if (showGem) {
     const gemCenterX = showName ? rightEdge - gemWidth / 2 : centerX;
-    drawEmeraldGem(ctx, gemCenterX, centerY, gemWidth);
+    if (gemImg) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 2;
+      ctx.drawImage(
+        gemImg,
+        gemCenterX - gemWidth / 2,
+        centerY - gemWidth / 2,
+        gemWidth,
+        gemWidth
+      );
+      ctx.restore();
+    } else {
+      drawEmeraldGem(ctx, gemCenterX, centerY, gemWidth);
+    }
   }
 
   if (showName) {
@@ -667,7 +691,10 @@ export async function renderSlideToCanvas(
   if (!ctx) throw new Error('Canvas 2D context unavailable');
 
   const slideImageSrc = getSlideImageUrl(product, slideNumber);
-  const productImg = await loadImage(slideImageSrc);
+  const [productImg, gemImg] = await Promise.all([
+    loadImage(slideImageSrc),
+    product.showEmeraldGem ? loadImage(getZomorodGemAssetUrl()) : Promise.resolve(null),
+  ]);
   const t = resolveSlideTransform(product.slideTransforms?.[slideNumber]);
   const imgRadius = Math.round(Math.max(0, Math.min(36, t.radius)) * 2.8);
 
@@ -704,7 +731,7 @@ export async function renderSlideToCanvas(
   drawBackgroundAndFrame(ctx, theme, visibility, frameStyle);
 
   if (showBrandBlock && product.brandPosition === 'top') {
-    drawBrandSignature(ctx, product, theme, 128);
+    drawBrandSignature(ctx, product, theme, 128, gemImg);
   }
 
   // SLIDE 1
@@ -728,7 +755,7 @@ export async function renderSlideToCanvas(
       }
     }
 
-    if (visibility.text) {
+    if (visibility.text && product.name.trim()) {
       ctx.save();
       ctx.direction = 'rtl';
       ctx.textAlign = 'center';
@@ -740,7 +767,7 @@ export async function renderSlideToCanvas(
           : '800 66px Vazirmatn, sans-serif';
       drawWrappedText(
         ctx,
-        product.name || 'نام محصول شما',
+        product.name,
         STORY_WIDTH / 2,
         imgY + imgH + 74,
         STORY_WIDTH - 200,
@@ -778,15 +805,19 @@ export async function renderSlideToCanvas(
       ctx.textBaseline = 'top';
       ctx.fillStyle = theme.textPrimary;
       ctx.font = '800 48px Vazirmatn, sans-serif';
-      afterTitleY = drawWrappedText(
-        ctx,
-        product.name || 'نام محصول شما',
-        STORY_WIDTH / 2,
-        titleY,
-        STORY_WIDTH - 200,
-        64,
-        2
-      );
+      if (product.name.trim()) {
+        afterTitleY = drawWrappedText(
+          ctx,
+          product.name,
+          STORY_WIDTH / 2,
+          titleY,
+          STORY_WIDTH - 200,
+          64,
+          2
+        );
+      } else {
+        afterTitleY = titleY;
+      }
 
       if (product.unitLabel.trim()) {
         ctx.fillStyle = theme.textSecondary;
@@ -840,7 +871,9 @@ export async function renderSlideToCanvas(
         ctx.stroke();
       }
 
-      const formattedPrice = formatToman(product.price);
+      const formattedPrice = product.price.trim()
+        ? formatToman(product.price)
+        : '—';
       ctx.fillStyle = theme.textPrimary;
       ctx.font =
         product.visualStyle === 'bold'
@@ -924,15 +957,19 @@ export async function renderSlideToCanvas(
         product.visualStyle === 'bold'
           ? '400 80px Lalezar, Vazirmatn, sans-serif'
           : '800 58px Vazirmatn, sans-serif';
-      afterCtaTitle = drawWrappedText(
-        ctx,
-        product.ctaHeadline || 'همین حالا گرم و تازه سفارش دهید',
-        STORY_WIDTH / 2,
-        ctaY,
-        STORY_WIDTH - 200,
-        product.visualStyle === 'bold' ? 88 : 80,
-        2
-      );
+      if (product.ctaHeadline.trim()) {
+        afterCtaTitle = drawWrappedText(
+          ctx,
+          product.ctaHeadline,
+          STORY_WIDTH / 2,
+          ctaY,
+          STORY_WIDTH - 200,
+          product.visualStyle === 'bold' ? 88 : 80,
+          2
+        );
+      } else {
+        afterCtaTitle = ctaY;
+      }
 
       if (product.ctaSubtext.trim()) {
         ctx.fillStyle = theme.textSecondary;
@@ -1032,18 +1069,27 @@ export async function renderSlideToCanvas(
   }
 
   if (showBrandBlock && product.brandPosition === 'bottom') {
-    drawBrandSignature(ctx, product, theme, STORY_HEIGHT - 122);
+    drawBrandSignature(ctx, product, theme, STORY_HEIGHT - 122, gemImg);
   }
 
-  // Draw Decorative Graphical Stickers Layer (Emerald Stone & Bread/Coffee Elements)
+  // Draw Decorative Graphical Stickers Layer (Official Zomorod Logos, Extracted Gem & Cafe Vectors)
   if (activeStickers.length > 0) {
     for (const sticker of activeStickers) {
-      const svgMarkup = getStickerStandaloneSvg(sticker.kind, `exp-${sticker.id}`);
-      const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
-      const stickerImg = await loadImage(svgUrl);
+      const assetUrl = getStickerAssetUrl(sticker.kind);
+      let stickerImg: HTMLImageElement | null = null;
+      if (assetUrl) {
+        stickerImg = await loadImage(assetUrl);
+      } else {
+        const svgMarkup = getStickerStandaloneSvg(sticker.kind, `exp-${sticker.id}`);
+        const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+        stickerImg = await loadImage(svgUrl);
+      }
       if (!stickerImg) continue;
 
-      const baseSize = STORY_WIDTH * 0.205;
+      const baseSize =
+        sticker.kind === 'zomorod-logo-2'
+          ? STORY_WIDTH * 0.3
+          : STORY_WIDTH * 0.205;
       const cx = (sticker.x / 100) * STORY_WIDTH;
       const cy = (sticker.y / 100) * STORY_HEIGHT;
 
@@ -1052,10 +1098,35 @@ export async function renderSlideToCanvas(
       ctx.translate(cx, cy);
       ctx.rotate((sticker.rotation * Math.PI) / 180);
       ctx.scale(sticker.scale, sticker.scale);
-      ctx.shadowColor = 'rgba(23, 23, 21, 0.2)';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 8;
-      ctx.drawImage(stickerImg, -baseSize / 2, -baseSize / 2, baseSize, baseSize);
+
+      if (sticker.kind === 'zomorod-logo-1') {
+        const half = baseSize / 2;
+        const cornerR = baseSize * 0.18;
+        ctx.save();
+        ctx.shadowColor = 'rgba(23, 23, 21, 0.28)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 8;
+        drawRoundedRect(ctx, -half, -half, baseSize, baseSize, cornerR);
+        ctx.fillStyle = '#063222';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        drawRoundedRect(ctx, -half, -half, baseSize, baseSize, cornerR);
+        ctx.clip();
+        ctx.drawImage(stickerImg, -half, -half, baseSize, baseSize);
+        ctx.restore();
+
+        drawRoundedRect(ctx, -half, -half, baseSize, baseSize, cornerR);
+        ctx.strokeStyle = 'rgba(224, 182, 96, 0.88)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      } else {
+        ctx.shadowColor = 'rgba(23, 23, 21, 0.22)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 8;
+        ctx.drawImage(stickerImg, -baseSize / 2, -baseSize / 2, baseSize, baseSize);
+      }
       ctx.restore();
     }
   }

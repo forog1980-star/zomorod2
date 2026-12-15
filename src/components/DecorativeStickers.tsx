@@ -1,9 +1,11 @@
 import React, { useId } from 'react';
 import { DecorativeStickerItem, StickerKind } from '../types/story';
 import {
+  getStickerAssetUrl,
   getStickerMeta,
   isStickerVisibleOnSlide,
 } from '../utils/stickerVectors';
+import { ZOMOROD_CALLIGRAPHY_PATH_120 } from '../utils/zomorodWordmarkPath';
 
 interface StickerGraphicProps {
   kind: StickerKind;
@@ -12,7 +14,7 @@ interface StickerGraphicProps {
 }
 
 /**
- * Pure React SVG vector stickers for emerald stone and artisanal bread & coffee elements.
+ * Renders official Zomorod brand logos/gem and crisp React SVG cafe & bakery vector elements.
  */
 export const StickerGraphic: React.FC<StickerGraphicProps> = ({
   kind,
@@ -20,6 +22,37 @@ export const StickerGraphic: React.FC<StickerGraphicProps> = ({
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
+  const assetUrl = getStickerAssetUrl(kind);
+
+  if (kind === 'zomorod-logo-1' && assetUrl) {
+    return (
+      <div
+        className={`relative overflow-hidden rounded-[20%] border-[1.5px] border-[#E0B660] bg-[#023A1E] shadow-xs ${className}`}
+        style={className.includes('w-full') ? undefined : { width: size, height: size }}
+        aria-hidden="true"
+      >
+        <img
+          src={assetUrl}
+          alt=""
+          draggable={false}
+          className="h-full w-full object-cover select-none"
+        />
+      </div>
+    );
+  }
+
+  if (kind === 'zomorod-gem' && assetUrl) {
+    return (
+      <img
+        src={assetUrl}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={`object-contain select-none ${className}`}
+        style={className.includes('w-full') ? undefined : { width: size, height: size }}
+      />
+    );
+  }
 
   return (
     <svg
@@ -31,71 +64,208 @@ export const StickerGraphic: React.FC<StickerGraphicProps> = ({
       className={className}
       aria-hidden="true"
     >
-      {kind === 'emerald-stone' && (
+      {kind === 'zomorod-logo-2' && (
         <>
           <defs>
-            <linearGradient id={`${uid}-em-bg`} x1="20" y1="12" x2="100" y2="108" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFFDF7" />
-              <stop offset="100%" stopColor="#F2ECE0" />
-            </linearGradient>
-            <linearGradient id={`${uid}-em-gold`} x1="18" y1="10" x2="102" y2="110" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#F7E3A8" />
-              <stop offset="48%" stopColor="#C89F48" />
-              <stop offset="100%" stopColor="#EED590" />
-            </linearGradient>
-            <linearGradient id={`${uid}-em-body`} x1="30" y1="18" x2="90" y2="102" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#6EE7B7" />
-              <stop offset="30%" stopColor="#10B981" />
-              <stop offset="70%" stopColor="#047857" />
-              <stop offset="100%" stopColor="#064E3B" />
-            </linearGradient>
-            <linearGradient id={`${uid}-em-table`} x1="40" y1="30" x2="82" y2="88" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#A7F3D0" />
-              <stop offset="42%" stopColor="#10B981" />
-              <stop offset="100%" stopColor="#065F46" />
+            <linearGradient
+              id={`${uid}-zm-gold`}
+              x1="10"
+              y1="22"
+              x2="110"
+              y2="88"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor="#D1984E" />
+              <stop offset="32%" stopColor="#F6DE9B" />
+              <stop offset="58%" stopColor="#E5B965" />
+              <stop offset="100%" stopColor="#B87E37" />
             </linearGradient>
           </defs>
-          <polygon
-            points="40,7 80,7 104,31 104,89 80,113 40,113 16,89 16,31"
-            fill={`url(#${uid}-em-bg)`}
-            stroke={`url(#${uid}-em-gold)`}
-            strokeWidth="2.6"
-            strokeLinejoin="round"
+          <path
+            fillRule="evenodd"
+            fill={`url(#${uid}-zm-gold)`}
+            stroke="#6B461A"
+            strokeOpacity="0.22"
+            strokeWidth="0.6"
+            d={ZOMOROD_CALLIGRAPHY_PATH_120}
           />
-          <polygon
-            points="43,13 77,13 98,34 98,86 77,107 43,107 22,86 22,34"
-            fill="none"
-            stroke="#C89F48"
-            strokeOpacity="0.45"
-            strokeWidth="1.2"
-            strokeDasharray="3 3"
-          />
-          <polygon
-            points="44,19 76,19 92,35 92,85 76,101 44,101 28,85 28,35"
-            fill={`url(#${uid}-em-body)`}
-            stroke={`url(#${uid}-em-gold)`}
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          <polygon points="44,19 76,19 69,31 51,31" fill="#A7F3D0" fillOpacity="0.78" />
-          <polygon points="44,19 51,31 40,42 28,35" fill="#D1FAE5" fillOpacity="0.68" />
-          <polygon points="76,19 92,35 80,42 69,31" fill="#34D399" fillOpacity="0.56" />
-          <polygon points="28,35 40,42 40,78 28,85" fill="#34D399" fillOpacity="0.46" />
-          <polygon points="92,35 92,85 80,78 80,42" fill="#064E3B" fillOpacity="0.58" />
-          <polygon points="28,85 40,78 51,89 44,101" fill="#047857" fillOpacity="0.62" />
-          <polygon points="92,85 76,101 69,89 80,78" fill="#022C22" fillOpacity="0.68" />
-          <polygon points="51,89 69,89 76,101 44,101" fill="#065F46" fillOpacity="0.76" />
-          <polygon
-            points="51,31 69,31 80,42 80,78 69,89 51,89 40,78 40,42"
-            fill={`url(#${uid}-em-table)`}
-            stroke="#A7F3D0"
-            strokeOpacity="0.6"
-            strokeWidth="1.3"
-          />
-          <polygon points="52,35 67,35 47,68 43,45" fill="#ECFDF5" fillOpacity="0.42" />
-          <line x1="46" y1="79" x2="73" y2="45" stroke="#D1FAE5" strokeOpacity="0.34" strokeWidth="1.3" />
-          <path d="M90 14 L92.2 20.8 L99 23 L92.2 25.2 L90 32 L87.8 25.2 L81 23 L87.8 20.8 Z" fill="#F3D68A" />
-          <path d="M24 91 L25.4 95.6 L30 97 L25.4 98.4 L24 103 L22.6 98.4 L18 97 L22.6 95.6 Z" fill="#C89F48" />
+          <g transform="translate(0, 86)">
+            <line
+              x1="16"
+              y1="0"
+              x2="36"
+              y2="0"
+              stroke={`url(#${uid}-zm-gold)`}
+              strokeWidth="1.1"
+            />
+            <path d="M9,0 L14,-3 L17,0 L14,3 Z" fill={`url(#${uid}-zm-gold)`} />
+            <line
+              x1="84"
+              y1="0"
+              x2="104"
+              y2="0"
+              stroke={`url(#${uid}-zm-gold)`}
+              strokeWidth="1.1"
+            />
+            <path d="M111,0 L106,-3 L103,0 L106,3 Z" fill={`url(#${uid}-zm-gold)`} />
+            <text
+              x="60"
+              y="3"
+              textAnchor="middle"
+              fill={`url(#${uid}-zm-gold)`}
+              fontFamily="Vazirmatn, Georgia, serif"
+              fontSize="7.4"
+              fontWeight="700"
+              letterSpacing="0.4"
+            >
+              Café &amp; Bakery
+            </text>
+          </g>
+        </>
+      )}
+
+      {kind === 'espresso-portafilter' && (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-pf-metal`} x1="22" y1="22" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ECEFF1" />
+              <stop offset="50%" stopColor="#B0BEC5" />
+              <stop offset="100%" stopColor="#607D8B" />
+            </linearGradient>
+            <linearGradient id={`${uid}-pf-wood`} x1="56" y1="54" x2="102" y2="98" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#A16538" />
+              <stop offset="55%" stopColor="#6D3F1E" />
+              <stop offset="100%" stopColor="#3E210D" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#DEC9A8" strokeWidth="2.2" />
+          <circle cx="60" cy="60" r="45" fill="none" stroke="#8B5A3C" strokeOpacity="0.28" strokeWidth="1.1" strokeDasharray="3 3" />
+          <g transform="rotate(-16 60 60)">
+            <path d="M66 56 L99 66 C103 67.5, 103 75.5, 98 76.5 L64 68 Z" fill={`url(#${uid}-pf-wood)`} stroke="#331B0B" strokeWidth="2.2" strokeLinejoin="round" />
+            <rect x="61" y="55" width="9" height="14" rx="2" transform="rotate(14 65 62)" fill={`url(#${uid}-pf-metal)`} stroke="#37474F" strokeWidth="1.8" />
+            <path d="M22 46 L64 46 L60 69 C58 75, 51 79, 43 79 C35 79, 28 75, 26 69 Z" fill={`url(#${uid}-pf-metal)`} stroke="#37474F" strokeWidth="2.3" strokeLinejoin="round" />
+            <ellipse cx="43" cy="46" rx="21" ry="5.5" fill="#5D361E" stroke="#37474F" strokeWidth="2.1" />
+            <ellipse cx="43" cy="45.5" rx="16" ry="3.2" fill="#8B5734" />
+            <path d="M40 79 L40 87 C40 90, 34 91, 32 89" fill="none" stroke="#37474F" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M46 79 L46 87 C46 90, 52 91, 54 89" fill="none" stroke="#37474F" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M43 93 C45 96, 46 99, 43 101 C40 99, 41 96, 43 93 Z" fill="#8D4E24" />
+          </g>
+        </>
+      )}
+
+      {kind === 'moka-pot' && (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-mk-body`} x1="30" y1="22" x2="90" y2="98" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F5F7F8" />
+              <stop offset="45%" stopColor="#CFD8DC" />
+              <stop offset="100%" stopColor="#78909C" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#DEC9A8" strokeWidth="2.2" />
+          <rect x="54" y="19" width="12" height="6" rx="2.5" fill="#263238" />
+          <path d="M38 34 L60 25 L82 34 Z" fill={`url(#${uid}-mk-body)`} stroke="#37474F" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M80 39 C95 39, 97 58, 86 67 L78 65 C86 58, 86 46, 78 46 Z" fill="#263238" stroke="#1A2226" strokeWidth="1.6" />
+          <path d="M38 35 L28 38 L37 46 Z" fill="#CFD8DC" stroke="#37474F" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M37 35 L81 35 L74 63 L44 63 Z" fill={`url(#${uid}-mk-body)`} stroke="#37474F" strokeWidth="2.2" strokeLinejoin="round" />
+          <line x1="52" y1="35" x2="54" y2="63" stroke="#546E7A" strokeWidth="1.5" />
+          <line x1="66" y1="35" x2="64" y2="63" stroke="#546E7A" strokeWidth="1.5" />
+          <rect x="42" y="62" width="34" height="6" rx="2" fill="#174C3C" stroke="#263238" strokeWidth="1.8" />
+          <path d="M44 68 L74 68 L83 96 L35 96 Z" fill={`url(#${uid}-mk-body)`} stroke="#37474F" strokeWidth="2.2" strokeLinejoin="round" />
+          <line x1="54" y1="68" x2="50" y2="96" stroke="#546E7A" strokeWidth="1.5" />
+          <line x1="64" y1="68" x2="68" y2="96" stroke="#546E7A" strokeWidth="1.5" />
+          <circle cx="71" cy="79" r="2.6" fill="#C89F48" stroke="#5D4037" strokeWidth="1" />
+        </>
+      )}
+
+      {kind === 'iced-coffee' && (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-ic-drink`} x1="38" y1="44" x2="82" y2="98" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#7B4828" />
+              <stop offset="48%" stopColor="#C68B59" />
+              <stop offset="100%" stopColor="#F5DFC2" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#DEC9A8" strokeWidth="2.2" />
+          <path d="M64 16 L59 54" stroke="#174C3C" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M64 16 L71 13" stroke="#174C3C" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M35 42 C35 28, 85 28, 85 42 Z" fill="#FFFFFF" fillOpacity="0.82" stroke="#5D4037" strokeWidth="2.1" />
+          <rect x="33" y="40" width="54" height="6" rx="3" fill="#FAF6F0" stroke="#5D4037" strokeWidth="2" />
+          <path d="M37 46 L83 46 L76 96 C75.5 99, 73 101, 70 101 L50 101 C47 101, 44.5 99, 44 96 Z" fill={`url(#${uid}-ic-drink)`} stroke="#5D4037" strokeWidth="2.2" strokeLinejoin="round" />
+          <rect x="44" y="54" width="12" height="12" rx="2.5" transform="rotate(-12 50 60)" fill="#FFFFFF" fillOpacity="0.58" stroke="#FFFFFF" strokeWidth="1.2" />
+          <rect x="61" y="57" width="12" height="12" rx="2.5" transform="rotate(14 67 63)" fill="#FFFFFF" fillOpacity="0.52" stroke="#FFFFFF" strokeWidth="1.2" />
+          <rect x="52" y="72" width="11" height="11" rx="2.5" transform="rotate(-8 57 77)" fill="#FFFFFF" fillOpacity="0.45" stroke="#FFFFFF" strokeWidth="1.1" />
+          <path d="M40 76 C48 70, 56 82, 65 76 C71 72, 76 74, 79 76" fill="none" stroke="#FFF8EE" strokeWidth="2.4" strokeLinecap="round" strokeOpacity="0.85" />
+        </>
+      )}
+
+      {kind === 'matcha-cup' && (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-mt-tea`} x1="34" y1="45" x2="82" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#84B85B" />
+              <stop offset="100%" stopColor="#4A7A2C" />
+            </linearGradient>
+            <linearGradient id={`${uid}-mt-bowl`} x1="28" y1="46" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFDF8" />
+              <stop offset="100%" stopColor="#E7DEC9" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#D5DFC8" strokeWidth="2.2" />
+          <path d="M47 36 C45 30, 50 26, 48 20" fill="none" stroke="#6B8E4E" strokeWidth="2.2" strokeLinecap="round" strokeOpacity="0.82" />
+          <path d="M60 33 C58 27, 63 22, 61 16" fill="none" stroke="#6B8E4E" strokeWidth="2.3" strokeLinecap="round" strokeOpacity="0.9" />
+          <path d="M73 36 C71 30, 76 26, 74 20" fill="none" stroke="#6B8E4E" strokeWidth="2.2" strokeLinecap="round" strokeOpacity="0.82" />
+          <path d="M29 50 L91 50 L87 77 C85 87, 74 93, 60 93 C46 93, 35 87, 33 77 Z" fill={`url(#${uid}-mt-bowl)`} stroke="#3D5229" strokeWidth="2.3" strokeLinejoin="round" />
+          <rect x="46" y="92" width="28" height="5" rx="2" fill="#D5C8AF" stroke="#3D5229" strokeWidth="1.8" />
+          <ellipse cx="60" cy="50" rx="31" ry="7.2" fill={`url(#${uid}-mt-tea)`} stroke="#3D5229" strokeWidth="2.1" />
+          <path d="M60 53 C55 51, 54 47.5, 60 46 C66 47.5, 65 51, 60 53 Z" fill="#F4FBE8" fillOpacity="0.9" />
+          <path d="M54 73 C58 65, 67 64, 69 71 C64 78, 56 78, 54 73 Z" fill="#5D8F3B" stroke="#2D4A19" strokeWidth="1.5" />
+          <path d="M56 73 L66 68" stroke="#E6F4D7" strokeWidth="1.2" strokeLinecap="round" />
+        </>
+      )}
+
+      {kind === 'cake-slice' && (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-ck-sponge`} x1="26" y1="48" x2="94" y2="90" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F6D794" />
+              <stop offset="100%" stopColor="#D9A354" />
+            </linearGradient>
+            <linearGradient id={`${uid}-ck-cream`} x1="24" y1="36" x2="96" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFDF8" />
+              <stop offset="100%" stopColor="#EFE4D2" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#DEC9A8" strokeWidth="2.2" />
+          <ellipse cx="60" cy="91" rx="38" ry="6.5" fill="#E8DFD1" stroke="#6B4423" strokeWidth="2" />
+          <path d="M26 56 L92 48 L92 86 L26 86 Z" fill={`url(#${uid}-ck-sponge)`} stroke="#6B4423" strokeWidth="2.3" strokeLinejoin="round" />
+          <path d="M26 67 L92 62 L92 69 L26 73 Z" fill="#FFFDF8" />
+          <path d="M26 73 L92 69 L92 73 L26 77 Z" fill="#C44569" />
+          <path d="M26 56 L66 36 L92 48 L26 56 Z" fill={`url(#${uid}-ck-cream)`} stroke="#6B4423" strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx="48" cy="49" r="2.2" fill="#6E9A44" />
+          <circle cx="59" cy="46" r="2" fill="#6E9A44" />
+          <circle cx="72" cy="45" r="2.1" fill="#6E9A44" />
+          <circle cx="64" cy="33" r="8.5" fill="#C43B5E" stroke="#7A1D35" strokeWidth="2" />
+          <circle cx="61" cy="30" r="2.2" fill="#F8A5B8" fillOpacity="0.75" />
+          <path d="M68 25 C73 21, 78 23, 75 29 C71 30, 68 28, 68 25 Z" fill="#2E7D32" stroke="#1B5E20" strokeWidth="1.3" />
+        </>
+      )}
+
+      {kind === 'macaron-pair' && (
+        <>
+          <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#DEC9A8" strokeWidth="2.2" />
+          <g transform="translate(46 49) rotate(-14)">
+            <rect x="-24" y="-12" width="48" height="11" rx="5.5" fill="#9CC47E" stroke="#4D6E35" strokeWidth="2" />
+            <rect x="-22" y="-2" width="44" height="5" rx="2" fill="#FFF9EC" stroke="#4D6E35" strokeWidth="1.4" />
+            <rect x="-24" y="2" width="48" height="10" rx="5" fill="#8BB66C" stroke="#4D6E35" strokeWidth="2" />
+          </g>
+          <g transform="translate(69 72) rotate(10)">
+            <rect x="-25" y="-13" width="50" height="11.5" rx="5.8" fill="#E8B88A" stroke="#7A4A24" strokeWidth="2" />
+            <rect x="-23" y="-2" width="46" height="5.2" rx="2" fill="#FFF8EE" stroke="#7A4A24" strokeWidth="1.4" />
+            <rect x="-25" y="2.5" width="50" height="10.5" rx="5.2" fill="#D99F6B" stroke="#7A4A24" strokeWidth="2" />
+            <path d="M-13 -8 C-5 -10, 5 -10, 13 -8" fill="none" stroke="#FFF4E4" strokeWidth="1.8" strokeLinecap="round" />
+          </g>
         </>
       )}
 
@@ -114,20 +284,8 @@ export const StickerGraphic: React.FC<StickerGraphicProps> = ({
           </defs>
           <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#DEC9A8" strokeWidth="2.2" />
           <circle cx="60" cy="60" r="45" fill="none" stroke="#C89B5B" strokeOpacity="0.35" strokeWidth="1.1" strokeDasharray="3 3" />
-          <path
-            d="M23 76 C19 64, 24 47, 36 39 C46 32, 74 32, 84 39 C96 47, 101 64, 97 76 C93 84, 83 84, 78 78 C72 71, 67 69, 60 69 C53 69, 48 71, 42 78 C37 84, 27 84, 23 76 Z"
-            fill={`url(#${uid}-cr-main)`}
-            stroke="#6B3710"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M44 36 C51 28, 69 28, 76 36 C80 48, 78 63, 73 72 C65 69, 55 69, 47 72 C42 63, 40 48, 44 36 Z"
-            fill={`url(#${uid}-cr-hi)`}
-            stroke="#6B3710"
-            strokeWidth="2.3"
-            strokeLinejoin="round"
-          />
+          <path d="M23 76 C19 64, 24 47, 36 39 C46 32, 74 32, 84 39 C96 47, 101 64, 97 76 C93 84, 83 84, 78 78 C72 71, 67 69, 60 69 C53 69, 48 71, 42 78 C37 84, 27 84, 23 76 Z" fill={`url(#${uid}-cr-main)`} stroke="#6B3710" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M44 36 C51 28, 69 28, 76 36 C80 48, 78 63, 73 72 C65 69, 55 69, 47 72 C42 63, 40 48, 44 36 Z" fill={`url(#${uid}-cr-hi)`} stroke="#6B3710" strokeWidth="2.3" strokeLinejoin="round" />
           <path d="M35 42 C31 53, 33 65, 39 74" fill="none" stroke="#6B3710" strokeWidth="2.2" strokeLinecap="round" />
           <path d="M85 42 C89 53, 87 65, 81 74" fill="none" stroke="#6B3710" strokeWidth="2.2" strokeLinecap="round" />
           <path d="M27 56 C24 63, 25 71, 29 76" fill="none" stroke="#6B3710" strokeWidth="1.9" strokeLinecap="round" />
@@ -180,26 +338,10 @@ export const StickerGraphic: React.FC<StickerGraphicProps> = ({
           </defs>
           <circle cx="60" cy="60" r="51" fill="#FFFDF8" fillOpacity="0.94" stroke="#DEC9A8" strokeWidth="2.2" />
           <ellipse cx="60" cy="87" rx="37" ry="6" fill="#5C3618" fillOpacity="0.16" />
-          <path
-            d="M21 76 C21 48, 37 33, 60 33 C83 33, 99 48, 99 76 C99 83, 91 87, 60 87 C29 87, 21 83, 21 76 Z"
-            fill={`url(#${uid}-sd-crust)`}
-            stroke="#5E3112"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
+          <path d="M21 76 C21 48, 37 33, 60 33 C83 33, 99 48, 99 76 C99 83, 91 87, 60 87 C29 87, 21 83, 21 76 Z" fill={`url(#${uid}-sd-crust)`} stroke="#5E3112" strokeWidth="2.5" strokeLinejoin="round" />
           <ellipse cx="59" cy="46" rx="23" ry="9" fill="#FFF9EC" fillOpacity="0.26" />
-          <path
-            d="M39 51 C47 45, 57 44, 66 49 C57 54, 47 56, 39 51 Z"
-            fill={`url(#${uid}-sd-crumb)`}
-            stroke="#6D3915"
-            strokeWidth="1.8"
-          />
-          <path
-            d="M47 64 C57 58, 70 57, 81 62 C70 68, 57 69, 47 64 Z"
-            fill={`url(#${uid}-sd-crumb)`}
-            stroke="#6D3915"
-            strokeWidth="1.8"
-          />
+          <path d="M39 51 C47 45, 57 44, 66 49 C57 54, 47 56, 39 51 Z" fill={`url(#${uid}-sd-crumb)`} stroke="#6D3915" strokeWidth="1.8" />
+          <path d="M47 64 C57 58, 70 57, 81 62 C70 68, 57 69, 47 64 Z" fill={`url(#${uid}-sd-crumb)`} stroke="#6D3915" strokeWidth="1.8" />
           <path d="M31 66 C35 62, 41 61, 45 63" fill="none" stroke="#FCE7C4" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.7" />
           <path d="M46 25 C44 21, 48 18, 46 14" fill="none" stroke="#B97A42" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.72" />
           <path d="M60 23 C58 18, 62 15, 60 11" fill="none" stroke="#B97A42" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.82" />
@@ -259,18 +401,9 @@ export const StickerGraphic: React.FC<StickerGraphicProps> = ({
           <ellipse cx="57" cy="88" rx="22" ry="3.5" fill="#CFC2AE" fillOpacity="0.55" />
           <path d="M81 53 C94 53, 95 72, 79 73" fill="none" stroke="#4D3525" strokeWidth="4.5" strokeLinecap="round" />
           <path d="M81 53 C94 53, 95 72, 79 73" fill="none" stroke="#F8F5EE" strokeWidth="1.8" strokeLinecap="round" />
-          <path
-            d="M31 48 L83 48 L80 73 C78 82, 69 87, 57 87 C45 87, 36 82, 34 73 Z"
-            fill={`url(#${uid}-cc-cup)`}
-            stroke="#4D3525"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
+          <path d="M31 48 L83 48 L80 73 C78 82, 69 87, 57 87 C45 87, 36 82, 34 73 Z" fill={`url(#${uid}-cc-cup)`} stroke="#4D3525" strokeWidth="2.4" strokeLinejoin="round" />
           <ellipse cx="57" cy="48" rx="26" ry="6.2" fill={`url(#${uid}-cc-crema)`} stroke="#4D3525" strokeWidth="2.2" />
-          <path
-            d="M57 50.5 C54 47.5, 50 47.5, 52 45.8 C53.5 44.6, 55.8 45.5, 57 47 C58.2 45.5, 60.5 44.6, 62 45.8 C64 47.5, 60 47.5, 57 50.5 Z"
-            fill="#FFF7E8"
-          />
+          <path d="M57 50.5 C54 47.5, 50 47.5, 52 45.8 C53.5 44.6, 55.8 45.5, 57 47 C58.2 45.5, 60.5 44.6, 62 45.8 C64 47.5, 60 47.5, 57 50.5 Z" fill="#FFF7E8" />
           <polygon points="57,61 61,66 57,71 53,66" fill="#10B981" stroke="#047857" strokeWidth="1.2" />
         </>
       )}
@@ -305,7 +438,14 @@ export const SlideStickersOverlay: React.FC<SlideStickersOverlayProps> = ({
     >
       {activeItems.map((sticker) => {
         const meta = getStickerMeta(sticker.kind);
-        const baseWidthPct = compact ? 18.5 : 20.5;
+        const baseWidthPct =
+          sticker.kind === 'zomorod-logo-2'
+            ? compact
+              ? 28
+              : 30
+            : compact
+            ? 18.5
+            : 20.5;
         return (
           <div
             key={sticker.id}
@@ -318,7 +458,7 @@ export const SlideStickersOverlay: React.FC<SlideStickersOverlayProps> = ({
               aspectRatio: '1 / 1',
               opacity: Math.max(0.15, Math.min(1, sticker.opacity / 100)),
               transform: `translate(-50%, -50%) scale(${sticker.scale}) rotate(${sticker.rotation}deg)`,
-              filter: 'drop-shadow(0 3px 6px rgba(23, 23, 21, 0.18))',
+              filter: 'drop-shadow(0 3px 6px rgba(23, 23, 21, 0.22))',
             }}
           >
             <StickerGraphic

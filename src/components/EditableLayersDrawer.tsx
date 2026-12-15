@@ -43,10 +43,12 @@ import {
 import {
   STICKER_CATALOG,
   createStickerFromKind,
+  getStickerAssetUrl,
   getStickerInnerSvg,
   getStickerMeta,
   isStickerVisibleOnSlide,
 } from '../utils/stickerVectors';
+import { getZomorodGemAssetUrl } from './EmeraldGem';
 
 interface EditableLayersDrawerProps {
   open: boolean;
@@ -113,7 +115,8 @@ function buildEmbeddedPhotoLayeredFile(
   product: StoryProduct,
   palette: ComputedStoryPalette,
   visibility: LayerVisibilityConfig,
-  embeddedImageDataUrl: string | null
+  embeddedImageDataUrl: string | null,
+  embeddedAssets: Record<string, string> = {}
 ): string {
   const theme = getSlideTheme(palette, slideNum);
   const t = resolveSlideTransform(product.slideTransforms?.[slideNum]);
@@ -335,14 +338,17 @@ function buildEmbeddedPhotoLayeredFile(
   }
 
   const brandY = product.brandPosition === 'top' ? 128 : 1798;
+  const gemHref = embeddedAssets['__brand_gem__'] ?? '';
   const brandLayer = showBrand
     ? `<g id="layer-brand" data-name="امضای برند و زمرد">
         ${
           product.showEmeraldGem
-            ? `<g transform="translate(${product.showBrandSignature ? 672 : 518}, ${brandY - 26}) scale(0.68)">
-                <polygon points="18,4 46,4 60,18 60,58 46,72 18,72 4,58 4,18" fill="#10B981" stroke="#D4AF37" stroke-width="2.6" />
-                <polygon points="24,15 40,15 49,24 49,52 40,61 24,61 15,52 15,24" fill="#34D399" />
-               </g>`
+            ? gemHref
+              ? `<image href="${gemHref}" x="${product.showBrandSignature ? 668 : 516}" y="${brandY - 24}" width="48" height="48" preserveAspectRatio="xMidYMid meet" />`
+              : `<g transform="translate(${product.showBrandSignature ? 672 : 518}, ${brandY - 26}) scale(0.68)">
+                  <polygon points="18,4 46,4 60,18 60,58 46,72 18,72 4,58 4,18" fill="#10B981" stroke="#D4AF37" stroke-width="2.6" />
+                  <polygon points="24,15 40,15 49,24 49,52 40,61 24,61 15,52 15,24" fill="#34D399" />
+                 </g>`
             : ''
         }
         ${
@@ -358,9 +364,10 @@ function buildEmbeddedPhotoLayeredFile(
       const meta = getStickerMeta(stk.kind);
       const cx = Math.round((stk.x / 100) * 1080);
       const cy = Math.round((stk.y / 100) * 1920);
-      const scaleFactor = ((1080 * 0.205) / 120) * stk.scale;
+      const baseRatio = stk.kind === 'zomorod-logo-2' ? 0.3 : 0.205;
+      const scaleFactor = ((1080 * baseRatio) / 120) * stk.scale;
       const opacityVal = (Math.max(0.15, Math.min(1, stk.opacity / 100))).toFixed(2);
-      const inner = getStickerInnerSvg(stk.kind, `svg-${stk.id}`);
+      const inner = getStickerInnerSvg(stk.kind, `svg-${stk.id}`, embeddedAssets[stk.kind]);
       return `
     <g id="layer-sticker-${escapeXml(stk.kind)}" data-name="استیکر: ${escapeXml(meta.label)}" opacity="${opacityVal}" transform="translate(${cx}, ${cy}) rotate(${stk.rotation}) scale(${scaleFactor.toFixed(3)}) translate(-60, -60)">
       ${inner}
@@ -400,7 +407,7 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
   const [visibility, setVisibility] = useState<LayerVisibilityConfig>(ALL_VISIBLE);
   const [isExporting, setIsExporting] = useState<null | 'png' | 'layered'>(null);
   const [expandedStickerKind, setExpandedStickerKind] = useState<StickerKind | null>(
-    'emerald-stone'
+    'zomorod-logo-1'
   );
 
   // AI generated editable layer state
@@ -555,12 +562,30 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
     setIsExporting('layered');
     try {
       const dataUrl = await imageUrlToDataUrl(getSlideImageUrl(product, activeSlide));
+      const embeddedAssets: Record<string, string> = {};
+      if (product.showEmeraldGem) {
+        const gemUrl = await imageUrlToDataUrl(getZomorodGemAssetUrl(), true);
+        if (gemUrl) embeddedAssets['__brand_gem__'] = gemUrl;
+      }
+      const slideStickers = (product.stickers ?? []).filter((s) =>
+        isStickerVisibleOnSlide(s, activeSlide)
+      );
+      await Promise.all(
+        slideStickers.map(async (stk) => {
+          const assetUrl = getStickerAssetUrl(stk.kind);
+          if (!assetUrl) return;
+          const converted = await imageUrlToDataUrl(assetUrl, true);
+          if (converted) embeddedAssets[stk.kind] = converted;
+        })
+      );
+
       const raw = buildEmbeddedPhotoLayeredFile(
         activeSlide,
         product,
         palette,
         visibility,
-        dataUrl
+        dataUrl,
+        embeddedAssets
       );
       const clean = sanitizeSvgMarkup(raw);
       const blob = new Blob([clean], { type: 'image/svg+xml;charset=utf-8' });
@@ -686,7 +711,7 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
     { key: 'background', label: 'پس‌زمینه رنگی', showOnSlide: true },
     { key: 'frame', label: 'قاب دور استوری', showOnSlide: true },
     { key: 'brand', label: 'امضای «کافه بیکری زمرد» و زمرد', showOnSlide: true },
-    { key: 'stickers', label: 'استیکر سنگ زمرد و المان‌های نان و قهوه', showOnSlide: true },
+    { key: 'stickers', label: 'لوگوهای زمرد و المان‌های کافه‌داری', showOnSlide: true },
     { key: 'photo', label: 'تصویر محصول', showOnSlide: true },
     {
       key: 'text',
@@ -968,13 +993,19 @@ export const EditableLayersDrawer: React.FC<EditableLayersDrawerProps> = ({
                                 )}
                               </button>
 
-                              <StickerGraphic
-                                kind={meta.kind}
-                                size={30}
-                                className={`shrink-0 transition-opacity ${
-                                  isEnabled ? 'opacity-100' : 'opacity-45'
+                              <div
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                                  meta.kind === 'zomorod-logo-2' ? 'bg-[#0E3A2F] p-0.5' : ''
                                 }`}
-                              />
+                              >
+                                <StickerGraphic
+                                  kind={meta.kind}
+                                  size={30}
+                                  className={`shrink-0 transition-opacity ${
+                                    isEnabled ? 'opacity-100' : 'opacity-45'
+                                  }`}
+                                />
+                              </div>
 
                               <div className="min-w-0">
                                 <span

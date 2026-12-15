@@ -215,7 +215,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
   const [gradientSlide, setGradientSlide] = useState<1 | 2 | 3>(1);
   const [previewMode, setPreviewMode] = useState<1 | 2 | 3 | 'all'>(1);
   const [selectedStickerKind, setSelectedStickerKind] =
-    useState<StickerKind>('emerald-stone');
+    useState<StickerKind>('zomorod-logo-1');
   const [isMobileView, setIsMobileView] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -622,7 +622,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         انتخاب عکس
                       </button>
 
-                      {!allSame ? (
+                      {imgSrc && !allSame ? (
                         <div className="flex items-center justify-between gap-1">
                           <button
                             type="button"
@@ -631,20 +631,26 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                           >
                             اعمال روی همه
                           </button>
-                          {differsFromSlide1 && (
-                            <button
-                              type="button"
-                              onClick={() => onClearSlideImage(sNum)}
-                              title="یکسان‌سازی با عکس اسلاید ۱"
-                              className="text-[9.5px] font-medium text-[#897B6D] hover:text-red-700"
-                            >
-                              حذف
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => onClearSlideImage(sNum)}
+                            title="حذف تصویر این اسلاید"
+                            className="text-[9.5px] font-medium text-[#897B6D] hover:text-red-700"
+                          >
+                            حذف
+                          </button>
                         </div>
+                      ) : imgSrc && differsFromSlide1 ? (
+                        <button
+                          type="button"
+                          onClick={() => onClearSlideImage(sNum)}
+                          className="text-center text-[9.5px] font-medium text-[#897B6D] hover:text-red-700"
+                        >
+                          حذف تصویر
+                        </button>
                       ) : (
                         <span className="text-center text-[9.5px] text-[#897B6D]">
-                          عکس مجزا قابل انتخاب
+                          {imgSrc ? 'عکس مجزا قابل انتخاب' : 'بدون تصویر'}
                         </span>
                       )}
                     </div>
@@ -1388,7 +1394,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                   ۳. عناصر بصری و استیکرهای تزئینی
                 </span>
                 <span className="text-[11px] text-[#73685E]">
-                  سنگ زمرد و المان‌های گرافیکی نان و قهوه
+                  لوگوهای رسمی زمرد، وکتور نام، زمرد میانی و المان‌های کافه و نانوایی
                 </span>
               </div>
               {activeStickerCount > 0 && (
@@ -1407,6 +1413,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                 const found = stickers.find((s) => s.kind === meta.kind);
                 const isActive = Boolean(found?.enabled);
                 const isFocused = selectedSticker?.kind === meta.kind;
+                const needsDarkPreviewBg = meta.kind === 'zomorod-logo-2';
                 return (
                   <button
                     key={meta.kind}
@@ -1417,7 +1424,7 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         ? 'border-[#174C3C] bg-[#DCE8DF]/65 ring-1 ring-[#174C3C]'
                         : isActive
                         ? 'border-emerald-700/50 bg-emerald-50/40'
-                        : 'border-[#DDD4C8] bg-white hover:border-[#DDD4C8] hover:bg-[#F7F4EF]'
+                        : 'border-[#DDD4C8] bg-white hover:border-[#B8794B] hover:bg-[#F7F4EF]'
                     }`}
                   >
                     {isActive && (
@@ -1428,8 +1435,14 @@ export const ImageSettingsView: React.FC<ImageSettingsViewProps> = ({
                         <Check className="h-2.5 w-2.5" />
                       </span>
                     )}
-                    <StickerGraphic kind={meta.kind} size={38} />
-                    <span className="line-clamp-1 text-[10.5px] font-semibold text-[#49382F]">
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-lg ${
+                        needsDarkPreviewBg ? 'bg-[#0E3A2F] p-1 shadow-2xs' : ''
+                      }`}
+                    >
+                      <StickerGraphic kind={meta.kind} size={needsDarkPreviewBg ? 38 : 40} />
+                    </div>
+                    <span className="line-clamp-1 text-[10px] font-semibold text-[#49382F]">
                       {meta.label}
                     </span>
                   </button>

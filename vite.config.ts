@@ -28,6 +28,9 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'assets/aistudio/1_e6bf0efe.PNG',
+          'assets/zomorod-gem.png',
+          'assets/zomorod-wordmark.svg',
         ],
         manifest: {
           id: base,

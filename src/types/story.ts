@@ -44,12 +44,20 @@ export interface SlideGradientConfig {
 export type SlideGradientMap = Record<1 | 2 | 3, SlideGradientConfig>;
 
 export type StickerKind =
-  | 'emerald-stone'
-  | 'croissant'
-  | 'wheat-sheaf'
-  | 'sourdough-loaf'
+  | 'zomorod-logo-1'
+  | 'zomorod-logo-2'
+  | 'zomorod-gem'
+  | 'coffee-cup'
   | 'coffee-beans'
-  | 'coffee-cup';
+  | 'espresso-portafilter'
+  | 'moka-pot'
+  | 'iced-coffee'
+  | 'matcha-cup'
+  | 'croissant'
+  | 'sourdough-loaf'
+  | 'wheat-sheaf'
+  | 'cake-slice'
+  | 'macaron-pair';
 
 export type StickerSlideScope = 'all' | 1 | 2 | 3;
 
